@@ -1,0 +1,5 @@
+feature,value,type
+node1_mean_rssi,-2.3393823447078415,Standardized coefficients toward OCCUPIED
+node1_std_rssi,-0.5662017089891888,Standardized coefficients toward OCCUPIED
+node2_mean_rssi,3.3879540676281588,Standardized coefficients toward OCCUPIED
+node2_std_rssi,2.678903873796095,Standardized coefficients toward OCCUPIED

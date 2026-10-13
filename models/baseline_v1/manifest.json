@@ -1,0 +1,582 @@
+{
+  "notice": "Evaluation is same-session temporal holdout, not independent-session validation.",
+  "created_utc": "2026-10-07T13:56:55.406187+00:00",
+  "versions": {
+    "python": "3.12.10",
+    "sklearn": "1.6.1",
+    "numpy": "2.4.6",
+    "pandas": "2.3.3",
+    "joblib": "1.5.3"
+  },
+  "raw_sha256": {
+    "raw\\presence_empty_002\\.recorder.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw\\presence_empty_002\\container_restore.json": "a672f1cac84938a3d2111a131beb3f7b2cfc03bf752ba3080cc49212eef318d6",
+    "raw\\presence_empty_002\\control.jsonl": "d062819be99276c36f4be91a49f3055f11aef3bf0d779dc790069c15cabe8825",
+    "raw\\presence_empty_002\\events.jsonl": "658cb44da8123ef3fb8c941089529c8c398ca5ef6fc40a0f577d8d090060288f",
+    "raw\\presence_empty_002\\labels.jsonl": "59295b6445dd73b8c6604f2461ddf72b656510fcdef7a56a11623fe56a8a3d88",
+    "raw\\presence_empty_002\\metadata.json": "64aadec1b7384bc1765d5ed152e46bcbf653443fd71659eddfe99d3730390dfd",
+    "raw\\presence_empty_002\\node_01.jsonl": "7ac059cab9663a3537c2a1121b2216c5d176367efc931bfa02c349812ef351ba",
+    "raw\\presence_empty_002\\node_02.jsonl": "dec2d996a41f92d7164d6f7971be1359aacbda8c2b6f51a78966d6ff4531617f",
+    "raw\\presence_empty_002\\unassigned.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw\\presence_occupied_002\\.recorder.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "raw\\presence_occupied_002\\container_restore.json": "a672f1cac84938a3d2111a131beb3f7b2cfc03bf752ba3080cc49212eef318d6",
+    "raw\\presence_occupied_002\\control.jsonl": "384b2ccd47ecd8171543fcd337e08d2f65fc6ccc0486c4ab7f550ef232f3639b",
+    "raw\\presence_occupied_002\\events.jsonl": "ae01955dce0df446381f4bd4e2ebd123f06a425570118af0ea2ae1f33d22145c",
+    "raw\\presence_occupied_002\\labels.jsonl": "17ca688b4bdb889a42b393833a17cbab176477d6252a4822563cf97c0f6cd055",
+    "raw\\presence_occupied_002\\metadata.json": "263f4ee39c5793c00c4fc047ea61da3222cad1052547813182d83e467d702711",
+    "raw\\presence_occupied_002\\node_01.jsonl": "917b08a7d22e11fcf4c12fe6bcab3daa6fa6da7270ca9161ea7731d05053f639",
+    "raw\\presence_occupied_002\\node_02.jsonl": "29981d533642c65fabc589ab1db37e6eb0deb5efc425475f826ed699dcf0b402",
+    "raw\\presence_occupied_002\\unassigned.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "raw_unchanged": true,
+  "source_sha256": {
+    "train_baseline_v1.py": "e83eb432121ec189ef6c5d8e85b7e342a82010e6a88ea9c673c0147616ace205",
+    "csi_viewer.py": "3bdd5aaa5f605cb15de0968554e5140bf7c74d6675a14da44f5ce35c2fe9ca3a"
+  },
+  "feature_sets": {
+    "A_CSI_only": [
+      "temporal_motion_energy",
+      "mean_temporal_std",
+      "temporal_rms_difference",
+      "csi_mean_amplitude"
+    ],
+    "B_RSSI_only": [
+      "mean_rssi",
+      "std_rssi"
+    ],
+    "C_CSI_RSSI_timing": [
+      "temporal_motion_energy",
+      "mean_temporal_std",
+      "temporal_rms_difference",
+      "csi_mean_amplitude",
+      "mean_rssi",
+      "std_rssi",
+      "median_iat_ms",
+      "packet_count"
+    ]
+  },
+  "positive_class": "OCCUPIED",
+  "split_seconds": {
+    "train": [
+      0,
+      1080
+    ],
+    "validation": [
+      1080,
+      1440
+    ],
+    "test": [
+      1440,
+      1800
+    ]
+  },
+  "split_policy": "Within each label; chronological; [start,end); no shuffle",
+  "scaler_policy": "LogisticRegression StandardScaler fitted on 720 train rows only",
+  "selection_policy": "Fixed hyperparameters, no tuning, no test-based model selection; no train+val refit",
+  "HGB_policy": "early_stopping=False, no internal random validation split",
+  "RF_policy": "bootstrap=False, random_state=42; no row resampling",
+  "majority_policy": "Train labels balanced; most_frequent tie chooses EMPTY; precision=0 if no positives predicted",
+  "fit_audit": [
+    {
+      "artifact": "Node1__A_CSI_only__LogisticRegression.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "temporal_motion_energy",
+        "mean_temporal_std",
+        "temporal_rms_difference",
+        "csi_mean_amplitude"
+      ],
+      "scaler_fit_rows": 720
+    },
+    {
+      "artifact": "Node1__A_CSI_only__RandomForestClassifier.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "temporal_motion_energy",
+        "mean_temporal_std",
+        "temporal_rms_difference",
+        "csi_mean_amplitude"
+      ],
+      "scaler_fit_rows": null
+    },
+    {
+      "artifact": "Node1__A_CSI_only__HistGradientBoostingClassifier.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "temporal_motion_energy",
+        "mean_temporal_std",
+        "temporal_rms_difference",
+        "csi_mean_amplitude"
+      ],
+      "scaler_fit_rows": null
+    },
+    {
+      "artifact": "Node1__B_RSSI_only__LogisticRegression.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "mean_rssi",
+        "std_rssi"
+      ],
+      "scaler_fit_rows": 720
+    },
+    {
+      "artifact": "Node1__B_RSSI_only__RandomForestClassifier.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "mean_rssi",
+        "std_rssi"
+      ],
+      "scaler_fit_rows": null
+    },
+    {
+      "artifact": "Node1__B_RSSI_only__HistGradientBoostingClassifier.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "mean_rssi",
+        "std_rssi"
+      ],
+      "scaler_fit_rows": null
+    },
+    {
+      "artifact": "Node1__C_CSI_RSSI_timing__LogisticRegression.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "temporal_motion_energy",
+        "mean_temporal_std",
+        "temporal_rms_difference",
+        "csi_mean_amplitude",
+        "mean_rssi",
+        "std_rssi",
+        "median_iat_ms",
+        "packet_count"
+      ],
+      "scaler_fit_rows": 720
+    },
+    {
+      "artifact": "Node1__C_CSI_RSSI_timing__RandomForestClassifier.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "temporal_motion_energy",
+        "mean_temporal_std",
+        "temporal_rms_difference",
+        "csi_mean_amplitude",
+        "mean_rssi",
+        "std_rssi",
+        "median_iat_ms",
+        "packet_count"
+      ],
+      "scaler_fit_rows": null
+    },
+    {
+      "artifact": "Node1__C_CSI_RSSI_timing__HistGradientBoostingClassifier.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "temporal_motion_energy",
+        "mean_temporal_std",
+        "temporal_rms_difference",
+        "csi_mean_amplitude",
+        "mean_rssi",
+        "std_rssi",
+        "median_iat_ms",
+        "packet_count"
+      ],
+      "scaler_fit_rows": null
+    },
+    {
+      "artifact": "Node1__none__MajorityClass.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "packet_count"
+      ],
+      "scaler_fit_rows": null
+    },
+    {
+      "artifact": "Node2__A_CSI_only__LogisticRegression.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "temporal_motion_energy",
+        "mean_temporal_std",
+        "temporal_rms_difference",
+        "csi_mean_amplitude"
+      ],
+      "scaler_fit_rows": 720
+    },
+    {
+      "artifact": "Node2__A_CSI_only__RandomForestClassifier.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "temporal_motion_energy",
+        "mean_temporal_std",
+        "temporal_rms_difference",
+        "csi_mean_amplitude"
+      ],
+      "scaler_fit_rows": null
+    },
+    {
+      "artifact": "Node2__A_CSI_only__HistGradientBoostingClassifier.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "temporal_motion_energy",
+        "mean_temporal_std",
+        "temporal_rms_difference",
+        "csi_mean_amplitude"
+      ],
+      "scaler_fit_rows": null
+    },
+    {
+      "artifact": "Node2__B_RSSI_only__LogisticRegression.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "mean_rssi",
+        "std_rssi"
+      ],
+      "scaler_fit_rows": 720
+    },
+    {
+      "artifact": "Node2__B_RSSI_only__RandomForestClassifier.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "mean_rssi",
+        "std_rssi"
+      ],
+      "scaler_fit_rows": null
+    },
+    {
+      "artifact": "Node2__B_RSSI_only__HistGradientBoostingClassifier.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "mean_rssi",
+        "std_rssi"
+      ],
+      "scaler_fit_rows": null
+    },
+    {
+      "artifact": "Node2__C_CSI_RSSI_timing__LogisticRegression.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "temporal_motion_energy",
+        "mean_temporal_std",
+        "temporal_rms_difference",
+        "csi_mean_amplitude",
+        "mean_rssi",
+        "std_rssi",
+        "median_iat_ms",
+        "packet_count"
+      ],
+      "scaler_fit_rows": 720
+    },
+    {
+      "artifact": "Node2__C_CSI_RSSI_timing__RandomForestClassifier.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "temporal_motion_energy",
+        "mean_temporal_std",
+        "temporal_rms_difference",
+        "csi_mean_amplitude",
+        "mean_rssi",
+        "std_rssi",
+        "median_iat_ms",
+        "packet_count"
+      ],
+      "scaler_fit_rows": null
+    },
+    {
+      "artifact": "Node2__C_CSI_RSSI_timing__HistGradientBoostingClassifier.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "temporal_motion_energy",
+        "mean_temporal_std",
+        "temporal_rms_difference",
+        "csi_mean_amplitude",
+        "mean_rssi",
+        "std_rssi",
+        "median_iat_ms",
+        "packet_count"
+      ],
+      "scaler_fit_rows": null
+    },
+    {
+      "artifact": "Node2__none__MajorityClass.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "packet_count"
+      ],
+      "scaler_fit_rows": null
+    },
+    {
+      "artifact": "Fusion__A_CSI_only__LogisticRegression.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "node1_temporal_motion_energy",
+        "node1_mean_temporal_std",
+        "node1_temporal_rms_difference",
+        "node1_csi_mean_amplitude",
+        "node2_temporal_motion_energy",
+        "node2_mean_temporal_std",
+        "node2_temporal_rms_difference",
+        "node2_csi_mean_amplitude"
+      ],
+      "scaler_fit_rows": 720
+    },
+    {
+      "artifact": "Fusion__A_CSI_only__RandomForestClassifier.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "node1_temporal_motion_energy",
+        "node1_mean_temporal_std",
+        "node1_temporal_rms_difference",
+        "node1_csi_mean_amplitude",
+        "node2_temporal_motion_energy",
+        "node2_mean_temporal_std",
+        "node2_temporal_rms_difference",
+        "node2_csi_mean_amplitude"
+      ],
+      "scaler_fit_rows": null
+    },
+    {
+      "artifact": "Fusion__A_CSI_only__HistGradientBoostingClassifier.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "node1_temporal_motion_energy",
+        "node1_mean_temporal_std",
+        "node1_temporal_rms_difference",
+        "node1_csi_mean_amplitude",
+        "node2_temporal_motion_energy",
+        "node2_mean_temporal_std",
+        "node2_temporal_rms_difference",
+        "node2_csi_mean_amplitude"
+      ],
+      "scaler_fit_rows": null
+    },
+    {
+      "artifact": "Fusion__B_RSSI_only__LogisticRegression.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "node1_mean_rssi",
+        "node1_std_rssi",
+        "node2_mean_rssi",
+        "node2_std_rssi"
+      ],
+      "scaler_fit_rows": 720
+    },
+    {
+      "artifact": "Fusion__B_RSSI_only__RandomForestClassifier.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "node1_mean_rssi",
+        "node1_std_rssi",
+        "node2_mean_rssi",
+        "node2_std_rssi"
+      ],
+      "scaler_fit_rows": null
+    },
+    {
+      "artifact": "Fusion__B_RSSI_only__HistGradientBoostingClassifier.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "node1_mean_rssi",
+        "node1_std_rssi",
+        "node2_mean_rssi",
+        "node2_std_rssi"
+      ],
+      "scaler_fit_rows": null
+    },
+    {
+      "artifact": "Fusion__C_CSI_RSSI_timing__LogisticRegression.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "node1_temporal_motion_energy",
+        "node1_mean_temporal_std",
+        "node1_temporal_rms_difference",
+        "node1_csi_mean_amplitude",
+        "node1_mean_rssi",
+        "node1_std_rssi",
+        "node1_median_iat_ms",
+        "node1_packet_count",
+        "node2_temporal_motion_energy",
+        "node2_mean_temporal_std",
+        "node2_temporal_rms_difference",
+        "node2_csi_mean_amplitude",
+        "node2_mean_rssi",
+        "node2_std_rssi",
+        "node2_median_iat_ms",
+        "node2_packet_count"
+      ],
+      "scaler_fit_rows": 720
+    },
+    {
+      "artifact": "Fusion__C_CSI_RSSI_timing__RandomForestClassifier.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "node1_temporal_motion_energy",
+        "node1_mean_temporal_std",
+        "node1_temporal_rms_difference",
+        "node1_csi_mean_amplitude",
+        "node1_mean_rssi",
+        "node1_std_rssi",
+        "node1_median_iat_ms",
+        "node1_packet_count",
+        "node2_temporal_motion_energy",
+        "node2_mean_temporal_std",
+        "node2_temporal_rms_difference",
+        "node2_csi_mean_amplitude",
+        "node2_mean_rssi",
+        "node2_std_rssi",
+        "node2_median_iat_ms",
+        "node2_packet_count"
+      ],
+      "scaler_fit_rows": null
+    },
+    {
+      "artifact": "Fusion__C_CSI_RSSI_timing__HistGradientBoostingClassifier.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "node1_temporal_motion_energy",
+        "node1_mean_temporal_std",
+        "node1_temporal_rms_difference",
+        "node1_csi_mean_amplitude",
+        "node1_mean_rssi",
+        "node1_std_rssi",
+        "node1_median_iat_ms",
+        "node1_packet_count",
+        "node2_temporal_motion_energy",
+        "node2_mean_temporal_std",
+        "node2_temporal_rms_difference",
+        "node2_csi_mean_amplitude",
+        "node2_mean_rssi",
+        "node2_std_rssi",
+        "node2_median_iat_ms",
+        "node2_packet_count"
+      ],
+      "scaler_fit_rows": null
+    },
+    {
+      "artifact": "Fusion__none__MajorityClass.joblib",
+      "fit_rows": 720,
+      "train_window_id_range_per_label": [
+        0,
+        359
+      ],
+      "feature_columns": [
+        "node1_packet_count"
+      ],
+      "scaler_fit_rows": null
+    }
+  ]
+}

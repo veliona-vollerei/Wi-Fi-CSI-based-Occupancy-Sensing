@@ -1,0 +1,5 @@
+feature,value,type
+temporal_motion_energy,1.5497737655829609,Standardized coefficients toward OCCUPIED
+mean_temporal_std,-0.8258837756017139,Standardized coefficients toward OCCUPIED
+temporal_rms_difference,-1.9652854429423614,Standardized coefficients toward OCCUPIED
+csi_mean_amplitude,1.8970294787263517,Standardized coefficients toward OCCUPIED

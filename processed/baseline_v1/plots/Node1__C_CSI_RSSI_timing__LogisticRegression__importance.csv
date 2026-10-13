@@ -1,0 +1,9 @@
+feature,value,type
+temporal_motion_energy,1.5754462202900061,Standardized coefficients toward OCCUPIED
+mean_temporal_std,-1.2956233457247304,Standardized coefficients toward OCCUPIED
+temporal_rms_difference,-1.8670045835574989,Standardized coefficients toward OCCUPIED
+csi_mean_amplitude,2.105700634383159,Standardized coefficients toward OCCUPIED
+mean_rssi,0.4899628356833781,Standardized coefficients toward OCCUPIED
+std_rssi,0.6610476687843563,Standardized coefficients toward OCCUPIED
+median_iat_ms,-0.07587639160193707,Standardized coefficients toward OCCUPIED
+packet_count,0.9447028599831895,Standardized coefficients toward OCCUPIED

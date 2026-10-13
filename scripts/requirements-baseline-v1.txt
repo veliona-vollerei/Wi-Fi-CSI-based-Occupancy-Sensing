@@ -1,0 +1,3 @@
+-r requirements-csi-viewer.txt
+scikit-learn==1.6.1
+joblib==1.5.3

@@ -1,0 +1,133 @@
+{
+  "status": "PASS",
+  "duration_seconds": 35.00903639999888,
+  "bind": "0.0.0.0:5005",
+  "expected_source_ip": "192.168.1.137",
+  "expected_node": 1,
+  "counts": {
+    "udp_packets": 91,
+    "csi_packets": 44,
+    "expected_node_384_packets": 38
+  },
+  "source_ips": {
+    "192.168.1.137": 91
+  },
+  "node_ids": {
+    "1": 44
+  },
+  "csi_payload_lengths": {
+    "384": 38,
+    "128": 6
+  },
+  "malformed_packets": 0,
+  "malformed_reasons": {},
+  "non_csi_magic_counts": {
+    "0xc5110006": 35,
+    "0xc5110002": 3,
+    "0xc5110003": 3,
+    "0xc511a110": 4,
+    "0xc5118100": 2
+  },
+  "udp_packets_per_second": 2.5993288978385856,
+  "csi_packets_per_second": 1.2568183681856897,
+  "expected_node_384_per_second": 1.0854340452512774,
+  "csi_packets_by_second": [
+    0,
+    3,
+    0,
+    1,
+    1,
+    2,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    6,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    3,
+    1,
+    2,
+    1,
+    1
+  ],
+  "samples": [
+    {
+      "kind": "csi",
+      "node": 1,
+      "length": 384,
+      "rssi": -33,
+      "noise": -96,
+      "pair_count": 192,
+      "frequency_mhz": 2432,
+      "sequence": 7388,
+      "source_ip": "192.168.1.137",
+      "source_port": 50507
+    },
+    {
+      "kind": "csi",
+      "node": 1,
+      "length": 128,
+      "rssi": -32,
+      "noise": -96,
+      "pair_count": 64,
+      "frequency_mhz": 2432,
+      "sequence": 7390,
+      "source_ip": "192.168.1.137",
+      "source_port": 50507
+    },
+    {
+      "kind": "csi",
+      "node": 1,
+      "length": 384,
+      "rssi": -35,
+      "noise": -96,
+      "pair_count": 192,
+      "frequency_mhz": 2432,
+      "sequence": 7391,
+      "source_ip": "192.168.1.137",
+      "source_port": 50507
+    },
+    {
+      "kind": "csi",
+      "node": 1,
+      "length": 384,
+      "rssi": -39,
+      "noise": -96,
+      "pair_count": 192,
+      "frequency_mhz": 2432,
+      "sequence": 7393,
+      "source_ip": "192.168.1.137",
+      "source_port": 50507
+    },
+    {
+      "kind": "csi",
+      "node": 1,
+      "length": 384,
+      "rssi": -34,
+      "noise": -96,
+      "pair_count": 192,
+      "frequency_mhz": 2432,
+      "sequence": 7395,
+      "source_ip": "192.168.1.137",
+      "source_port": 50507
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "session_id": "presence_occupied_002",
+  "expected_nodes": [
+    1,
+    2
+  ],
+  "data_origin": "hardware_udp",
+  "firmware_provenance": null,
+  "runs": [
+    {
+      "receiver_run_id": "bb52809a-e398-4f1a-a379-d91dd9259b16",
+      "receiver_role": "pi",
+      "hostname": "raspberrypi",
+      "start": {
+        "host_rx_monotonic_ns": 7246143994604,
+        "host_rx_utc_ns": 1791372361187122309
+      },
+      "end": {
+        "host_rx_monotonic_ns": 9180582798197,
+        "host_rx_utc_ns": 1791374295625925772
+      },
+      "timeout_seconds": 5.0,
+      "sequence_policy": "per run, modulo u32; gaps are provisional, not UDP loss measurements",
+      "udp_bind": [
+        "192.168.1.89",
+        5005
+      ],
+      "stop_reason": "completed"
+    }
+  ],
+  "label_semantics": {
+    "0": "EMPTY",
+    "1": "OCCUPIED",
+    "null": "UNKNOWN"
+  },
+  "clock_policy": "host monotonic per receiver run; UTC is not a sampling clock",
+  "raw_policy": "unchanged UDP bytes; firmware may already sanitize prefix/drop callbacks",
+  "presence_pilot": {
+    "rate_per_node": 10,
+    "pre_roll_seconds": 120,
+    "occupied_seconds": 1800,
+    "label_name": "OCCUPIED",
+    "label_value": 1,
+    "label_clock": "Pi host_rx_monotonic_ns",
+    "state": "DONE",
+    "exclusions": [],
+    "interval": {
+      "start_pi_ns": 7379685997304,
+      "end_pi_ns": 9179685997304,
+      "duration_ns": 1800000000000,
+      "start_utc_ns": 1791372494729141897,
+      "end_utc_ns_estimate": 1791374294729141897
+    },
+    "completed": true,
+    "windows_ip": "192.168.1.239",
+    "targets": [
+      "192.168.1.137",
+      "192.168.1.141"
+    ],
+    "initial_clock": {
+      "w0": 13737298600600,
+      "p1": 7225997246570,
+      "p2": 7225997249700,
+      "w3": 13737303560500,
+      "offset_ns": -6511303832415,
+      "lower_offset_ns": -6511306310800,
+      "upper_offset_ns": -6511301354030,
+      "uncertainty_ns": 2478385.0,
+      "network_rtt_ns": 4956770,
+      "client_clock": {
+        "api": "time.perf_counter_ns",
+        "implementation": "QueryPerformanceCounter()",
+        "resolution_seconds": 1e-07,
+        "resolution_ns": 100.0,
+        "monotonic": true,
+        "adjustable": false,
+        "platform": "win32",
+        "timestamp_field": "monotonic_ns",
+        "field_semantics": "legacy field name; values use the selected process clock"
+      },
+      "server_clock": {
+        "api": "time.monotonic_ns",
+        "implementation": "clock_gettime(CLOCK_MONOTONIC)",
+        "resolution_seconds": 1e-09,
+        "resolution_ns": 1.0,
+        "monotonic": true,
+        "adjustable": false,
+        "platform": "linux",
+        "timestamp_field": "monotonic_ns",
+        "field_semantics": "legacy field name; values use the selected process clock"
+      }
+    },
+    "windows_log_required": true,
+    "windows_log_location": "analysis/presence_occupied_002/windows_traffic.jsonl",
+    "firmware": "v1 required; no firmware/NVS changes",
+    "self_ping": "unchanged; runtime rate unverified",
+    "windows_network": "Wi-Fi; fixed shared-airtime condition",
+    "pi_clock": {
+      "api": "time.monotonic_ns",
+      "implementation": "clock_gettime(CLOCK_MONOTONIC)",
+      "resolution_seconds": 1e-09,
+      "resolution_ns": 1.0,
+      "monotonic": true,
+      "adjustable": false,
+      "platform": "linux",
+      "timestamp_field": "monotonic_ns",
+      "field_semantics": "legacy field name; values use the selected process clock"
+    },
+    "channel_observations": {
+      "2": [
+        2442,
+        7
+      ],
+      "1": [
+        2442,
+        7
+      ]
+    },
+    "utc_boundary_policy": "end UTC projected from start; monotonic authoritative",
+    "qc_status": "PENDING_WINDOWS_LOG_AND_QC"
+  }
+}

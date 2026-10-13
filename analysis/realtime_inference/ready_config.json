@@ -1,0 +1,9 @@
+{
+  "status": "WAITING_FOR_OPERATOR",
+  "calibration_run": "analysis\\realtime_inference\\20261013T140200",
+  "primary_model": "Node1__A_CSI_only__HistGradientBoostingClassifier.joblib",
+  "ood_policy": "train_range_plus_both_class_tukey_1.5iqr_v1",
+  "operator_label": null,
+  "windows_per_test": 40,
+  "pre_roll": 0
+}

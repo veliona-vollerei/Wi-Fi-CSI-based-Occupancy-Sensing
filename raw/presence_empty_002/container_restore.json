@@ -1,0 +1,11 @@
+{
+  "event": "container_restore",
+  "container_running": true,
+  "health": {
+    "clients": 0,
+    "source": "esp32",
+    "status": "ok",
+    "tick": 0
+  },
+  "restored": true
+}

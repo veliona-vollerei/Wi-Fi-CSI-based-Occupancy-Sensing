@@ -1,0 +1,17 @@
+feature,value,type
+node1_temporal_motion_energy,0.0090441405619449,Train-fitted impurity importance
+node1_mean_temporal_std,0.010466754744180056,Train-fitted impurity importance
+node1_temporal_rms_difference,0.015980885034369355,Train-fitted impurity importance
+node1_csi_mean_amplitude,0.005496636374285149,Train-fitted impurity importance
+node1_mean_rssi,0.022825170549657794,Train-fitted impurity importance
+node1_std_rssi,0.004845609140341518,Train-fitted impurity importance
+node1_median_iat_ms,0.0016206435783705907,Train-fitted impurity importance
+node1_packet_count,0.0043049482439629335,Train-fitted impurity importance
+node2_temporal_motion_energy,0.2118584974290584,Train-fitted impurity importance
+node2_mean_temporal_std,0.18272385022023638,Train-fitted impurity importance
+node2_temporal_rms_difference,0.13589638046394611,Train-fitted impurity importance
+node2_csi_mean_amplitude,0.19869948797386436,Train-fitted impurity importance
+node2_mean_rssi,0.12313732743050348,Train-fitted impurity importance
+node2_std_rssi,0.06947232375373781,Train-fitted impurity importance
+node2_median_iat_ms,0.00161859943418305,Train-fitted impurity importance
+node2_packet_count,0.002008745067358245,Train-fitted impurity importance

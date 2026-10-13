@@ -1,0 +1,9 @@
+feature,value,type
+temporal_motion_energy,0.21664589965398562,Train-fitted impurity importance
+mean_temporal_std,0.1849759404182081,Train-fitted impurity importance
+temporal_rms_difference,0.16006638245973265,Train-fitted impurity importance
+csi_mean_amplitude,0.1933291460353862,Train-fitted impurity importance
+mean_rssi,0.14725121403597385,Train-fitted impurity importance
+std_rssi,0.08722590246025788,Train-fitted impurity importance
+median_iat_ms,0.005937640456623264,Train-fitted impurity importance
+packet_count,0.004567874479832587,Train-fitted impurity importance

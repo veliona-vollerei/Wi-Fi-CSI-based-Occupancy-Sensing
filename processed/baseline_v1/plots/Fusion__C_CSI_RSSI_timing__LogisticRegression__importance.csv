@@ -1,0 +1,17 @@
+feature,value,type
+node1_temporal_motion_energy,0.5525684616943501,Standardized coefficients toward OCCUPIED
+node1_mean_temporal_std,-0.6968950714410738,Standardized coefficients toward OCCUPIED
+node1_temporal_rms_difference,-0.6819766308622476,Standardized coefficients toward OCCUPIED
+node1_csi_mean_amplitude,0.7816943541298192,Standardized coefficients toward OCCUPIED
+node1_mean_rssi,-1.0487760538579196,Standardized coefficients toward OCCUPIED
+node1_std_rssi,-0.6355901299180186,Standardized coefficients toward OCCUPIED
+node1_median_iat_ms,0.3022201813187382,Standardized coefficients toward OCCUPIED
+node1_packet_count,1.19371699053999,Standardized coefficients toward OCCUPIED
+node2_temporal_motion_energy,-0.9988753748586311,Standardized coefficients toward OCCUPIED
+node2_mean_temporal_std,-1.5935019270826318,Standardized coefficients toward OCCUPIED
+node2_temporal_rms_difference,-1.6650079561185005,Standardized coefficients toward OCCUPIED
+node2_csi_mean_amplitude,-0.07795268215312932,Standardized coefficients toward OCCUPIED
+node2_mean_rssi,3.162038468228702,Standardized coefficients toward OCCUPIED
+node2_std_rssi,0.8460794178775601,Standardized coefficients toward OCCUPIED
+node2_median_iat_ms,-0.26050724256745067,Standardized coefficients toward OCCUPIED
+node2_packet_count,-0.913996764919494,Standardized coefficients toward OCCUPIED

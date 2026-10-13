@@ -1,0 +1,5 @@
+feature,value,type
+node1_mean_rssi,0.14091606995222505,Train-fitted impurity importance
+node1_std_rssi,0.027058358451252516,Train-fitted impurity importance
+node2_mean_rssi,0.38945980224726073,Train-fitted impurity importance
+node2_std_rssi,0.4425657693492617,Train-fitted impurity importance

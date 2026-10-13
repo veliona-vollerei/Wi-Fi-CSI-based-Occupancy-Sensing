@@ -1,0 +1,4 @@
+# Additional dependencies; use the existing Python 3.12 CLI/model environment.
+fastapi==0.135.1
+uvicorn==0.29.0
+websockets==16.0

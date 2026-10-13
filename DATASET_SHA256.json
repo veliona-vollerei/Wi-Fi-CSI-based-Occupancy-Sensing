@@ -1,0 +1,82 @@
+[
+  {
+    "path": "raw/presence_empty_002/container_restore.json",
+    "bytes": 177,
+    "sha256": "a672f1cac84938a3d2111a131beb3f7b2cfc03bf752ba3080cc49212eef318d6"
+  },
+  {
+    "path": "raw/presence_empty_002/control.jsonl",
+    "bytes": 7652366,
+    "sha256": "d062819be99276c36f4be91a49f3055f11aef3bf0d779dc790069c15cabe8825"
+  },
+  {
+    "path": "raw/presence_empty_002/events.jsonl",
+    "bytes": 2032873,
+    "sha256": "658cb44da8123ef3fb8c941089529c8c398ca5ef6fc40a0f577d8d090060288f"
+  },
+  {
+    "path": "raw/presence_empty_002/labels.jsonl",
+    "bytes": 1702,
+    "sha256": "59295b6445dd73b8c6604f2461ddf72b656510fcdef7a56a11623fe56a8a3d88"
+  },
+  {
+    "path": "raw/presence_empty_002/metadata.json",
+    "bytes": 3719,
+    "sha256": "64aadec1b7384bc1765d5ed152e46bcbf653443fd71659eddfe99d3730390dfd"
+  },
+  {
+    "path": "raw/presence_empty_002/node_01.jsonl",
+    "bytes": 44318658,
+    "sha256": "7ac059cab9663a3537c2a1121b2216c5d176367efc931bfa02c349812ef351ba"
+  },
+  {
+    "path": "raw/presence_empty_002/node_02.jsonl",
+    "bytes": 44242124,
+    "sha256": "dec2d996a41f92d7164d6f7971be1359aacbda8c2b6f51a78966d6ff4531617f"
+  },
+  {
+    "path": "raw/presence_empty_002/unassigned.jsonl",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "raw/presence_occupied_002/container_restore.json",
+    "bytes": 177,
+    "sha256": "a672f1cac84938a3d2111a131beb3f7b2cfc03bf752ba3080cc49212eef318d6"
+  },
+  {
+    "path": "raw/presence_occupied_002/control.jsonl",
+    "bytes": 6989840,
+    "sha256": "384b2ccd47ecd8171543fcd337e08d2f65fc6ccc0486c4ab7f550ef232f3639b"
+  },
+  {
+    "path": "raw/presence_occupied_002/events.jsonl",
+    "bytes": 1873740,
+    "sha256": "ae01955dce0df446381f4bd4e2ebd123f06a425570118af0ea2ae1f33d22145c"
+  },
+  {
+    "path": "raw/presence_occupied_002/labels.jsonl",
+    "bytes": 1726,
+    "sha256": "17ca688b4bdb889a42b393833a17cbab176477d6252a4822563cf97c0f6cd055"
+  },
+  {
+    "path": "raw/presence_occupied_002/metadata.json",
+    "bytes": 3733,
+    "sha256": "263f4ee39c5793c00c4fc047ea61da3222cad1052547813182d83e467d702711"
+  },
+  {
+    "path": "raw/presence_occupied_002/node_01.jsonl",
+    "bytes": 42246067,
+    "sha256": "917b08a7d22e11fcf4c12fe6bcab3daa6fa6da7270ca9161ea7731d05053f639"
+  },
+  {
+    "path": "raw/presence_occupied_002/node_02.jsonl",
+    "bytes": 42125195,
+    "sha256": "29981d533642c65fabc589ab1db37e6eb0deb5efc425475f826ed699dcf0b402"
+  },
+  {
+    "path": "raw/presence_occupied_002/unassigned.jsonl",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+]
