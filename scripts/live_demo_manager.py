@@ -22,7 +22,7 @@ def supervise():
         env=dict(os.environ,CSI_STOP_TOKEN=token,PYTHONUNBUFFERED="1",OMP_NUM_THREADS="1",OPENBLAS_NUM_THREADS="1")
         commands=[
             ([sys.executable,str(ROOT/"scripts/live_bridge.py")],ROOT,"backend"),
-            ([shutil.which("node") or "node",str(ROOT/"wifi_csi_3d_demo/node_modules/vite/bin/vite.js"),"--host","127.0.0.1","--port","5174","--strictPort"],ROOT/"wifi_csi_3d_demo","web")]
+            ([shutil.which("node") or "node",str(ROOT/"wifi_csi_3d_demo/node_modules/vite/bin/vite.js"),"--host","0.0.0.0","--port","5174","--strictPort"],ROOT/"wifi_csi_3d_demo","web")]
         for cmd,cwd,name in commands:
             f=(OUT/(name+".log")).open("a",encoding="utf-8");handles.append(f)
             children.append(subprocess.Popen(cmd,cwd=cwd,env=env,stdout=f,stderr=subprocess.STDOUT,

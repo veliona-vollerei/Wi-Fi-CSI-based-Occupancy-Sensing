@@ -1,0 +1,45 @@
+{
+  "run_id": "20261014T220633",
+  "primary_model": "HistGradientBoostingClassifier",
+  "feature_columns": [
+    "temporal_motion_energy",
+    "mean_temporal_std",
+    "temporal_rms_difference",
+    "csi_mean_amplitude"
+  ],
+  "ood_policy": "train_range_plus_both_class_tukey_1.5iqr_v1",
+  "windows": 10,
+  "operator_label": null,
+  "errors": [],
+  "calibration_source": null,
+  "counters": {
+    "udp": 393,
+    "csi_384": 333,
+    "non_csi": 57,
+    "csi_128": 3
+  },
+  "generator_measurement_calls": 330,
+  "generator_replies": 330,
+  "generator_timeouts": 0,
+  "ood_windows": 0,
+  "calibration_windows": 10,
+  "predicted_windows": 0,
+  "packet_counts": [
+    30,
+    30,
+    31,
+    30,
+    30,
+    30,
+    30,
+    29,
+    31,
+    30
+  ],
+  "feature_source_sha256": "3bdd5aaa5f605cb15de0968554e5140bf7c74d6675a14da44f5ce35c2fe9ca3a",
+  "artifact_sha256": {
+    "HistGradientBoostingClassifier": "8929b2e9a096af06477b71b4e21867e3ed2d4ef8708f6b9f7ee3c776cd9b31ef",
+    "RandomForestClassifier": "93f318ccc875acf4f96fef8968753a2d62e2385174f3b261c89040460d20bb73",
+    "LogisticRegression": "f7f9b5672f150d7e0b4b039ec471d4c39bc7a3dbf2ec1b86d34f055c82c615ee"
+  }
+}

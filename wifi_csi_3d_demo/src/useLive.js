@@ -6,7 +6,9 @@ export default function useLive(){
   let ws,timer,closed=false,last=0;
   const connect=()=>{
    if(closed)return;
-   ws=new WebSocket('ws://127.0.0.1:8765/ws');
+   const endpoint=new URL('/ws',window.location.href);
+   endpoint.protocol=window.location.protocol==='https:'?'wss:':'ws:';
+   ws=new WebSocket(endpoint.href);
    ws.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.app!=='wifi-csi-node1-live')return;last=Date.now();setData(d)}catch{setData(offline)}};
    ws.onclose=()=>{setData(offline);if(!closed)timer=setTimeout(connect,1000)};
    ws.onerror=()=>ws.close();

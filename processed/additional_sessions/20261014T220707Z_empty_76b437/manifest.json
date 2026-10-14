@@ -1,0 +1,8 @@
+{
+  "source_session": "D:\\wifi_presence_dataset\\raw\\additional_sessions\\20261014T220707Z_empty_76b437",
+  "filter": "causal_hampel_5_mad3_floor1_window_v1",
+  "filter_sha256": "923864074e88d66b212cc6ab2838aa3d7fffadbcafea046ae2011384d9131672",
+  "feature_source_sha256": "3bdd5aaa5f605cb15de0968554e5140bf7c74d6675a14da44f5ce35c2fe9ca3a",
+  "production_enabled": false,
+  "requires_new_training_and_independent_session_validation": true
+}

@@ -36,7 +36,7 @@ Traffic WindowsIcmp/run_schedule từ C:/Users/dinht/ruview-traffic/windows_traf
 - scripts/live_bridge.py: FastAPI, WebSocket, callback hub và watchdog.
 - scripts/live_demo_manager.py: lifecycle process local, shutdown bearer token chỉ trong memory/env process.
 - Web: App.jsx, RecognitionPanel.jsx, Controls.jsx, Scene.jsx, EspNode.jsx, useLive.js, styles.css.
-- Module confidence giả cũ đã xóa khỏi source và test.
+- Module confidence giả cũ đã xóa khỏi source và test.x
 - Không hiển thị Fusion97.08% hoặc accuracy giả. Không Math.random trong production source.
 - Log: analysis/live_demo/*.log; predictions vẫn append analysis/realtime_inference/predictions_live.csv; từng run có calibration/report như CLI.
 
@@ -53,3 +53,10 @@ Nếu cần cài thêm bridge: py -3 -m pip install -r scripts/requirements-live
 
 
 Cập nhật hiển thị: OOD vẫn xóa stable_state, nhưng nếu prediction hiện tại=1 thì scene hiện người mờ với nhãn 'OOD · Chưa xác nhận' theo yêu cầu người dùng. Không hiện người khi thiếu packet, offline hoặc model/traffic error. Panel thêm window sequence, timestamp, tuổi packet và4feature thật; không tạo biến động giả. Build,4test bridge và2test browser PASS. Đã sửa restart Windows TIME_WAIT bằng socket reuse kèm khóa process độc quyền.
+
+
+## Phone access on the same Wi-Fi
+
+Open http://192.168.1.239:5174/ on the phone while the laptop demo is running. The launcher now listens on all IPv4 interfaces; Windows Firewall permits TCP 5174 only from LocalSubnet on Wi-Fi. The browser uses the same host for /ws; Vite forwards only this live stream to the local backend. API port 8765 and launcher control remain loopback-only. This is LAN access, not Internet hosting.
+
+If the firewall rule needs reinstalling, run scripts/allow_lan_demo.ps1 as Administrator. If the laptop DHCP IP changes, use the new Wi-Fi IP. Keep the laptop awake. Build and UI tests passed; HTTP and real WebSocket were verified through the LAN IP.

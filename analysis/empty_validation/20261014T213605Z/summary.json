@@ -1,0 +1,72 @@
+{
+  "windows": 39,
+  "predicted_windows": 39,
+  "raw_empty_correct": 10,
+  "raw_occupied_false_positive": 29,
+  "raw_empty_recall": 0.2564102564102564,
+  "raw_false_positive_rate": 0.7435897435897436,
+  "ood_windows": 39,
+  "stable_decisions": 0,
+  "stable_states": {},
+  "packet_count": {
+    "count": 39.0,
+    "mean": 58.46153846153846,
+    "std": 16.776936163809363,
+    "min": 33.0,
+    "25%": 45.0,
+    "50%": 54.0,
+    "75%": 75.0,
+    "max": 91.0
+  },
+  "mean_csi_rate": 19.487179487179485,
+  "diagnostic_models": {
+    "HistGradientBoostingClassifier": {
+      "correct_EMPTY": 10,
+      "false_OCCUPIED": 29,
+      "total": 39
+    },
+    "RandomForestClassifier": {
+      "correct_EMPTY": 10,
+      "false_OCCUPIED": 29,
+      "total": 39
+    },
+    "LogisticRegression": {
+      "correct_EMPTY": 18,
+      "false_OCCUPIED": 21,
+      "total": 39
+    }
+  },
+  "feature_medians": {
+    "temporal_motion_energy": {
+      "live_EMPTY": 1.3500032036732406,
+      "train_EMPTY": 3.575691375714273,
+      "train_OCCUPIED": 4.289642634339728
+    },
+    "mean_temporal_std": {
+      "live_EMPTY": 1.83347782787427,
+      "train_EMPTY": 3.890768606495053,
+      "train_OCCUPIED": 4.289345619202969
+    },
+    "temporal_rms_difference": {
+      "live_EMPTY": 4.231714387721473,
+      "train_EMPTY": 8.23760758319504,
+      "train_OCCUPIED": 9.310320850179664
+    },
+    "csi_mean_amplitude": {
+      "live_EMPTY": 14.089681196564095,
+      "train_EMPTY": 15.491040173619066,
+      "train_OCCUPIED": 16.28487579020568
+    },
+    "mean_rssi": {
+      "live_EMPTY": -24.9811320754717,
+      "train_EMPTY": -27.96551724137931,
+      "train_OCCUPIED": -27.689655172413797
+    },
+    "packet_count": {
+      "live_EMPTY": 54.0,
+      "train_EMPTY": 28.0,
+      "train_OCCUPIED": 29.0
+    }
+  },
+  "model_sha256": "8929b2e9a096af06477b71b4e21867e3ed2d4ef8708f6b9f7ee3c776cd9b31ef"
+}

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 const base={app:'wifi-csi-node1-live',sequence:1,node_id:1,node_status:'ONLINE',packet_count_384:30,packet_rate:10,feature_status:'OK',ood_status:'IN_RANGE',prediction:1,current_state:'OCCUPIED',p_empty:.06,p_occupied:.94,confidence:.94,stable_state:'OCCUPIED',state:'OCCUPIED',display_state:'CÓ NGƯỜI'};
 test('live states, actual probability values, fail safe and camera',async({page})=>{
  let channel;const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.routeWebSocket('ws://127.0.0.1:8765/ws',ws=>{channel=ws});
+ await page.routeWebSocket('ws://127.0.0.1:5174/ws',ws=>{channel=ws});
  await page.goto('/');await expect(page.getByTestId('scene')).toHaveAttribute('data-ready','true');
  await expect(page.getByTestId('live-state')).toHaveText('MẤT TÍN HIỆU');
  await expect(page.locator('.person-label')).toHaveCount(0);
@@ -50,7 +50,7 @@ test('live states, actual probability values, fail safe and camera',async({page}
  }
 });
 test('responsive canvas fills viewport',async({page})=>{
- await page.routeWebSocket('ws://127.0.0.1:8765/ws',ws=>{ws.send(JSON.stringify(base))});
+ await page.routeWebSocket('ws://127.0.0.1:5174/ws',ws=>{ws.send(JSON.stringify(base))});
  for(const [width,height] of [[1680,850],[390,844]]){
   await page.setViewportSize({width,height});await page.goto('/');
   await expect(page.getByTestId('scene')).toHaveAttribute('data-ready','true');

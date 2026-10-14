@@ -1,0 +1,9 @@
+{
+  "raw_sha256": "361233444e5ef758fc62f8e4db18df659e64079595c7535154ef871cf73923dc",
+  "window_count": 164,
+  "frequency_counts": {
+    "2447": 5429
+  },
+  "filter_replaced_fraction_median": 0.005048038983585859,
+  "status": "CAPTURE_COMPLETE_TRIMMED_NOT_MODEL_VALIDATION"
+}
