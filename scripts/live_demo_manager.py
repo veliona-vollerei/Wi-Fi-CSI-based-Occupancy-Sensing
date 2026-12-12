@@ -20,14 +20,19 @@ def supervise():
                 probe.settimeout(.5)
                 if probe.connect_ex(("127.0.0.1",port))==0:raise RuntimeError(f"Port {port} already has a listener")
         env=dict(os.environ,CSI_STOP_TOKEN=token,PYTHONUNBUFFERED="1",OMP_NUM_THREADS="1",OPENBLAS_NUM_THREADS="1")
-        commands=[
-            ([sys.executable,str(ROOT/"scripts/live_bridge.py")],ROOT,"backend"),
-            ([shutil.which("node") or "node",str(ROOT/"wifi_csi_3d_demo/node_modules/vite/bin/vite.js"),"--host","0.0.0.0","--port","5174","--strictPort"],ROOT/"wifi_csi_3d_demo","web")]
-        for cmd,cwd,name in commands:
-            f=(OUT/(name+".log")).open("a",encoding="utf-8");handles.append(f)
-            children.append(subprocess.Popen(cmd,cwd=cwd,env=env,stdout=f,stderr=subprocess.STDOUT,
-                                             stdin=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW))
-        (OUT/"processes.json").write_text(json.dumps({"supervisor":os.getpid(),"api":children[0].pid,"web":children[1].pid}),encoding="utf-8")
+        commands = [([sys.executable, str(ROOT / "scripts/live_bridge.py")], ROOT, "backend")]
+        node_bin = shutil.which("node")
+        if node_bin:
+            commands.append(([node_bin, str(ROOT / "wifi_csi_3d_demo/node_modules/vite/bin/vite.js"), "--host", "0.0.0.0", "--port", "5174", "--strictPort"], ROOT / "wifi_csi_3d_demo", "web"))
+        for cmd, cwd, name in commands:
+            f = (OUT / (name + ".log")).open("a", encoding="utf-8")
+            handles.append(f)
+            children.append(subprocess.Popen(cmd, cwd=cwd, env=env, stdout=f, stderr=subprocess.STDOUT,
+                                             stdin=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW))
+        proc_data = {"supervisor": os.getpid(), "api": children[0].pid}
+        if len(children) > 1:
+            proc_data["web"] = children[1].pid
+        (OUT / "processes.json").write_text(json.dumps(proc_data), encoding="utf-8")
         running=True
         while running and all(p.poll() is None for p in children):
             try:
@@ -63,15 +68,20 @@ def main():
     if control("STATUS"):print("Demo already running: http://127.0.0.1:5174");return
     OUT.mkdir(parents=True,exist_ok=True)
     with (OUT/"launcher.log").open("a") as log:
-        child=subprocess.Popen([sys.executable,__file__,"--supervise"],cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,
-             stdin=subprocess.DEVNULL,creationflags=subprocess.CREATE_NO_WINDOW)
+        child = subprocess.Popen([sys.executable, __file__, "--supervise"], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
+                                 stdin=subprocess.DEVNULL, creationflags=subprocess.CREATE_NO_WINDOW)
     for _ in range(40):
-        if child.poll() is not None:raise RuntimeError("Startup failed; see analysis/live_demo/launcher.log")
+        if child.poll() is not None:
+            raise RuntimeError("Startup failed; see analysis/live_demo/launcher.log")
         try:
-            status=json.load(urllib.request.urlopen("http://127.0.0.1:8765/api/status",timeout=1))
-            if status.get("app")=="wifi-csi-node1-live":
-                print("Live demo: http://127.0.0.1:5174");print("API: http://127.0.0.1:8765/api/status");return
-        except Exception:pass
-        time.sleep(.5)
+            status = json.load(urllib.request.urlopen("http://127.0.0.1:8765/api/status", timeout=1))
+            if status.get("app") == "wifi-csi-node1-live":
+                web_url = "http://127.0.0.1:5174" if shutil.which("node") else "http://127.0.0.1:8765"
+                print(f"3D Demo: {web_url}")
+                print("API: http://127.0.0.1:8765/api/status")
+                return
+        except Exception:
+            pass
+        time.sleep(0.5)
     raise RuntimeError("API startup timeout; see analysis/live_demo/backend.log")
 if __name__=="__main__":main()

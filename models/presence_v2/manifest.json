@@ -1,0 +1,99 @@
+{
+  "models": {
+    "Presence_v2__CSI_Rich__RandomForest.joblib": {
+      "feature_set": "CSI_Rich",
+      "model": "RandomForest",
+      "path": "D:\\wifi_presence_dataset\\models\\presence_v2\\Presence_v2__CSI_Rich__RandomForest.joblib",
+      "holdout_auc": 0.9828282828282828,
+      "holdout_accuracy": 0.946236559139785
+    },
+    "Presence_v2__CSI_Rich__LightGBM.joblib": {
+      "feature_set": "CSI_Rich",
+      "model": "LightGBM",
+      "path": "D:\\wifi_presence_dataset\\models\\presence_v2\\Presence_v2__CSI_Rich__LightGBM.joblib",
+      "holdout_auc": 0.998989898989899,
+      "holdout_accuracy": 0.989247311827957
+    },
+    "Presence_v2__CSI_Rich__MLP_NeuralNet.joblib": {
+      "feature_set": "CSI_Rich",
+      "model": "MLP_NeuralNet",
+      "path": "D:\\wifi_presence_dataset\\models\\presence_v2\\Presence_v2__CSI_Rich__MLP_NeuralNet.joblib",
+      "holdout_auc": 0.990909090909091,
+      "holdout_accuracy": 0.9247311827956989
+    },
+    "Presence_v2__CSI_Rich__Voting_Ensemble.joblib": {
+      "feature_set": "CSI_Rich",
+      "model": "Voting_Ensemble",
+      "path": "D:\\wifi_presence_dataset\\models\\presence_v2\\Presence_v2__CSI_Rich__Voting_Ensemble.joblib",
+      "holdout_auc": 1.0,
+      "holdout_accuracy": 1.0
+    },
+    "Presence_v2__Fusion_Full__RandomForest.joblib": {
+      "feature_set": "Fusion_Full",
+      "model": "RandomForest",
+      "path": "D:\\wifi_presence_dataset\\models\\presence_v2\\Presence_v2__Fusion_Full__RandomForest.joblib",
+      "holdout_auc": 1.0,
+      "holdout_accuracy": 0.989247311827957
+    },
+    "Presence_v2__Fusion_Full__XGBoost.joblib": {
+      "feature_set": "Fusion_Full",
+      "model": "XGBoost",
+      "path": "D:\\wifi_presence_dataset\\models\\presence_v2\\Presence_v2__Fusion_Full__XGBoost.joblib",
+      "holdout_auc": 1.0,
+      "holdout_accuracy": 1.0
+    }
+  },
+  "feature_sets": {
+    "CSI_Base": [
+      "temporal_motion_energy",
+      "temporal_rms_difference",
+      "mean_temporal_std",
+      "csi_mean_amp"
+    ],
+    "CSI_Rich": [
+      "temporal_motion_energy",
+      "temporal_rms_difference",
+      "mean_temporal_std",
+      "max_sub_std",
+      "p90_sub_std",
+      "std_of_sub_std",
+      "iqr_sub_std",
+      "top_sv1",
+      "top_sv2",
+      "top_sv3",
+      "sv_energy_ratio",
+      "diff_max",
+      "diff_p95",
+      "diff_p99",
+      "diff_skew",
+      "mean_abs_sub_corr",
+      "csi_mean_amp",
+      "csi_std_amp"
+    ],
+    "Fusion_Full": [
+      "temporal_motion_energy",
+      "temporal_rms_difference",
+      "mean_temporal_std",
+      "max_sub_std",
+      "p90_sub_std",
+      "std_of_sub_std",
+      "iqr_sub_std",
+      "top_sv1",
+      "top_sv2",
+      "top_sv3",
+      "sv_energy_ratio",
+      "diff_max",
+      "diff_p95",
+      "diff_p99",
+      "diff_skew",
+      "mean_abs_sub_corr",
+      "csi_mean_amp",
+      "csi_std_amp",
+      "mean_rssi",
+      "std_rssi",
+      "median_iat_ms",
+      "packet_count"
+    ]
+  },
+  "dataset": "D:\\wifi_presence_dataset\\processed\\presence_v2\\dataset_presence_v2.csv"
+}
