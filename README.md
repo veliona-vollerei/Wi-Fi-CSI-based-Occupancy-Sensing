@@ -13,6 +13,7 @@ Dự án nghiên cứu phát hiện hiện diện người bằng Wi-Fi CSI từ
 | scripts | Viewer, phân tích, baseline, realtime và test |
 | wifi_csi_3d_demo | Web React / Three.js |
 | analysis | Báo cáo kiểm tra UDP, traffic và dữ liệu live |
+| firmware/esp32-csi-node | Mã nguồn & công cụ nạp ESP32-S3 CSI từ RuView v0.8.12 (MIT) |
 
 **Dataset raw được đưa trực tiếp vào Git, không phải link tải ngoài.** File raw giữ nguyên byte; danh sách SHA-256 nằm trong `DATASET_SHA256.json`. Không đưa thư viện cài sẵn, build output hoặc log tiến trình tạm lên Git.
 
