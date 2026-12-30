@@ -18,7 +18,8 @@ playwright-report/
 .vscode/
 .idea/
 
-# Temporary runtime state (dataset JSONL and reports remain included)
+# Temporary runtime state and external multi-GB pretraining archives
 *.log
 *.lock
 analysis/live_demo/processes.json
+raw/EHUNAM/

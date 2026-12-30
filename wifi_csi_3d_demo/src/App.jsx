@@ -20,7 +20,7 @@ export default function App(){
    <div className="scene-hint">Kéo để xoay · Cuộn để phóng to / thu nhỏ</div>
    <Controls {...{playing,setPlaying,preset,setPreset}} onReset={reset}/>
   </section><RecognitionPanel live={live}/></div>
-  <section className="simple-principle"><b>NGUYÊN LÝ</b><p>Router phát Wi-Fi → ESP32-S3 Node 1 thu CSI → Window 3 giây → Model HGB đã lưu → Prediction thật. Căn phòng 3D minh họa trạng thái ổn định.</p></section>
+  <section className="simple-principle"><b>NGUYÊN LÝ</b><p>Router phát Wi-Fi → ESP32-S3 Node 1 thu CSI 384B → Cửa sổ 3 giây (4 kênh I/Q + pha liên hợp khử CFO/SFO) → Tổ hợp 5 mô hình Deep Learning (ONNX) → Nhận diện & lọc nhiễu OOD thời gian thực.</p></section>
   <footer>Mô hình minh họa nguyên lý Wi-Fi CSI, không phải mô phỏng vật lý sóng RF chính xác.</footer>
  </main>;
 }

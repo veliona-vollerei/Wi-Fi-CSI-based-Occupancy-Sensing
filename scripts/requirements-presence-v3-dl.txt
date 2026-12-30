@@ -1,0 +1,7 @@
+-r requirements-csi-viewer.txt
+scikit-learn>=1.6
+torch>=2.6
+onnx>=1.16
+onnxruntime>=1.19
+onnxscript>=0.2
+threadpoolctl>=3.1

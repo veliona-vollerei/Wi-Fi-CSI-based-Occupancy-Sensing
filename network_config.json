@@ -1,0 +1,9 @@
+{
+  "laptop_ip": "auto",
+  "udp_port": 5005,
+  "esp32_ip": "192.168.0.12",
+  "com_port": "COM5",
+  "wifi_ssid": "TOTO",
+  "node_id": 1,
+  "ping_hz": 12
+}

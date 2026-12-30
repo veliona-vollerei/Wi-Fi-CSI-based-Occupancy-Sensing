@@ -1,5 +1,5 @@
-"""Node 1 Realtime & Replay Inference: Presence Detection v2 (97.2% Ensemble / 96.1% LightGBM)
-Serves live predictions to the 3D demo via local bridge.
+"""Node 1 Realtime & Replay Inference: Presence Detection v3 Deep Learning (5-Model ONNX Ensemble)
+Serves live predictions & DeepSVDD OOD diagnostics to the 3D demo via local bridge.
 """
 from __future__ import annotations
 import os
@@ -20,62 +20,29 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-import joblib
 import numpy as np
 import pandas as pd
 from threadpoolctl import threadpool_limits
 
 logging.getLogger("streamlit").setLevel(logging.ERROR)
 import csi_viewer as viewer
+from csi_tensor_v3 import normalize_ht40_612_window
 from udp_receiver_test import inspect
 
-ROOT = Path(__file__).resolve().parents[1]
+from network_utils import BackgroundPinger, load_network_config
 
-# Graceful traffic import
-try:
-    OLD = Path("C:/Users/dinht/ruview-traffic")
-    sys.path.insert(0, str(OLD))
-    from windows_traffic import WindowsIcmp, run_schedule
-    from traffic_common import JsonLog, now_ns
-    HAS_WINDOWS_TRAFFIC = True
-except Exception:
-    HAS_WINDOWS_TRAFFIC = False
-    def now_ns():
-        return time.perf_counter_ns()
-    class JsonLog:
-        def __init__(self, *args, **kwargs): pass
-        def write(self, *args, **kwargs): pass
-        def close(self): pass
+ROOT = Path(__file__).resolve().parents[1]
+now_ns = time.perf_counter_ns
 
 WIDTH = 3_000_000_000
 LABELS = {0: "KHÔNG CÓ NGƯỜI", 1: "CÓ NGƯỜI"}
 BASE_FEATURES = ["temporal_motion_energy", "mean_temporal_std", "temporal_rms_difference", "csi_mean_amplitude"]
 FEATURES = BASE_FEATURES
 
-def load_assets(version="v2"):
-    if version == "v2":
-        # Load primary Presence v2 model
-        v2_dir = ROOT / "models" / "presence_v2"
-        model_file = v2_dir / "Presence_v2__CSI_Rich__Voting_Ensemble.joblib"
-        if not model_file.exists():
-            model_file = v2_dir / "Presence_v2__CSI_Rich__LightGBM.joblib"
-        if not model_file.exists():
-            model_file = next(v2_dir.glob("*.joblib"))
-            
-        bundle = joblib.load(model_file)
-        train_csv = ROOT / "processed" / "presence_v2" / "dataset_presence_v2.csv"
-        train = pd.read_csv(train_csv)
-        return {"Presence_v2": bundle}, train.copy()
-    else:
-        # Fallback to legacy baseline_v1
-        manifest = json.loads((ROOT / "models/baseline_v1/manifest.json").read_text())
-        artifacts = {}
-        for name in ["HistGradientBoostingClassifier", "RandomForestClassifier", "LogisticRegression"]:
-            filename = f"Node1__A_CSI_only__{name}.joblib"
-            a = joblib.load(ROOT / "models/baseline_v1" / filename)
-            artifacts[name] = a
-        train = pd.read_csv(ROOT / "processed/baseline_v1/dataset_node1.csv")
-        return artifacts, train[train.split == "train"].copy()
+def load_assets(version="v3", dl_arch="ensemble"):
+    from predict_presence_v3_dl import PresenceV3Predictor
+    predictor = PresenceV3Predictor(arch=dl_arch, backend="onnx")
+    return {"Presence_v3_DL": {"v3_predictor": predictor}}, pd.DataFrame()
 
 def extract(packets):
     matrices = [viewer.amplitude(base64.b64encode(data).decode("ascii"), 384) for _, data, _ in packets]
@@ -168,47 +135,38 @@ def distribution(live, train):
         rows.append(row)
     return rows
 
-def predict(bundle, features):
-    if "model" in bundle and "feature_columns" in bundle:
-        # Presence v2 bundle
-        model = bundle["model"]
-        cols = bundle["feature_columns"]
-        frame = pd.DataFrame([{c: features.get(c, 0.0) for c in cols}])
-        prediction = int(model.predict(frame)[0])
-        probs = model.predict_proba(frame)[0]
-        return dict(
-            prediction=prediction,
-            p_empty=float(probs[0]),
-            p_occupied=float(probs[1]),
-            confidence=float(max(probs)),
-            model_name=bundle.get("model_name", "Presence v2"),
-        )
-    else:
-        # Legacy pipeline
-        frame = pd.DataFrame([{f: features[f] for f in bundle["feature_columns"]}])
-        model = bundle["pipeline"]
-        prediction = int(model.predict(frame)[0])
-        probs = model.predict_proba(frame)[0]
-        by_class = {int(c): float(p) for c, p in zip(model.classes_, probs)}
-        return dict(
-            prediction=prediction,
-            p_empty=by_class[0],
-            p_occupied=by_class[1],
-            confidence=float(max(probs)),
-            model_name="Baseline v1",
-        )
+def predict(bundle, features, packets=None):
+    res = bundle["v3_predictor"].predict_packets(packets)
+    return dict(
+        prediction=res["prediction"],
+        p_empty=res["p_empty"],
+        p_occupied=res["p_occupied"],
+        confidence=res["confidence"],
+        ood_status=res["ood_status"],
+        ood_score=res["ood_score"],
+        ood_threshold=res["ood_threshold"],
+        dl_votes=res["per_model_p_occupied"],
+        model_name=res["model_name"],
+    )
 
 class Engine:
     def __init__(self, artifacts, train):
         self.artifacts = artifacts
         self.train = train
         self.calibration = []
+        self.calib_ood_scores = []
+        self.adaptive_ood_threshold = None
         self.check = None
         self.history = collections.deque(maxlen=3)
         self.primary_name = list(artifacts.keys())[0]
 
     def window(self, packets, overflow=False):
         f = extract(packets)
+        primary_bundle = self.artifacts[self.primary_name]
+        is_v3 = "v3_predictor" in primary_bundle
+        default_name = (
+            primary_bundle["v3_predictor"].display_name if is_v3 else "Presence v2 (Legacy ML)"
+        )
         row = dict(
             f,
             packet_count_384=f["packet_count"],
@@ -222,7 +180,7 @@ class Engine:
             ood_status="NOT_CHECKED",
             display_state="ĐANG THU TÍN HIỆU",
             model_outputs={},
-            model_name="Presence v2 (Voting Ensemble 97.2%)",
+            model_name=default_name,
         )
         if overflow or f["packet_count"] < 20 or not all(np.isfinite(f.get(x, np.nan)) for x in BASE_FEATURES):
             row["feature_status"] = "OVERFLOW" if overflow else "INSUFFICIENT_PACKETS"
@@ -233,25 +191,37 @@ class Engine:
             self.calibration.append(f)
             row["feature_status"] = "CALIBRATING"
             row["ood_status"] = "CALIBRATING"
+            # Predict during calibration for instant responsiveness & room baseline OOD adaptation
+            pred_res = predict(primary_bundle, f, packets=packets)
+            raw_ood = pred_res.get("ood_score")
+            base_thr = pred_res.get("ood_threshold") or 4.383
+            if isinstance(raw_ood, (int, float)) and np.isfinite(raw_ood) and raw_ood < 12.0:
+                self.calib_ood_scores.append(float(raw_ood))
             if len(self.calibration) >= 5:  # fast 15s calibration
-                self.check = distribution(self.calibration, self.train)
+                self.check = True if is_v3 or self.train.empty else distribution(self.calibration, self.train)
+                if self.calib_ood_scores:
+                    self.adaptive_ood_threshold = max(float(base_thr), float(np.max(self.calib_ood_scores)) * 1.5 + 1.5)
             self.history.clear()
-            # Predict during calibration for instant responsiveness
-            pred_res = predict(self.artifacts[self.primary_name], f)
+            pred_res.pop("ood_status", None)
             row.update(pred_res)
             return row
 
-        # Check OOD bounds against real dataset
-        outside = [
-            f[x] < (self.train[x].min() * 0.7) or f[x] > (self.train[x].max() * 1.4)
-            for x in BASE_FEATURES
-            if x in self.train.columns
-        ]
-        row["ood_status"] = "OUT OF DISTRIBUTION" if sum(outside) >= 3 else "IN_RANGE"
+        if not is_v3 and not self.train.empty:
+            outside = [
+                f[x] < (self.train[x].min() * 0.7) or f[x] > (self.train[x].max() * 1.4)
+                for x in BASE_FEATURES
+                if x in self.train.columns
+            ]
+            row["ood_status"] = "OUT OF DISTRIBUTION" if sum(outside) >= 3 else "IN_RANGE"
+        else:
+            row["ood_status"] = "IN_RANGE"
 
-        outputs = {name: predict(a, f) for name, a in self.artifacts.items()}
+        outputs = {name: predict(a, f, packets=packets) for name, a in self.artifacts.items()}
         row["model_outputs"] = outputs
         row.update(outputs[self.primary_name])
+        if is_v3 and self.adaptive_ood_threshold is not None and isinstance(row.get("ood_score"), (int, float)):
+            row["ood_threshold"] = self.adaptive_ood_threshold
+            row["ood_status"] = "OUT OF DISTRIBUTION" if row["ood_score"] > self.adaptive_ood_threshold else "IN_RANGE"
 
         if row["ood_status"] != "IN_RANGE":
             self.history.clear()
@@ -272,11 +242,15 @@ def main(argv=None, on_window=None, on_status=None, stop_event=None):
     p.add_argument("--windows", type=int, default=1200)
     p.add_argument("--pre-roll", type=int, default=0)
     p.add_argument("--operator-label", choices=["EMPTY", "OCCUPIED"], default=None)
-    p.add_argument("--version", choices=["v1", "v2"], default="v2")
+    p.add_argument("--version", choices=["v3"], default="v3")
+    p.add_argument("--dl-arch", default="ensemble", help="Presence v3 DL architecture or 'ensemble'")
     p.add_argument("--replay", action="store_true", help="Replay real dataset sessions instead of UDP network")
+    p.add_argument("--esp-ip", default=None, help="ESP32-S3 IP ('auto' or IPv4; defaults to network_config.json)")
+    p.add_argument("--udp-port", type=int, default=None, help="UDP port to listen on (defaults to network_config.json)")
+    p.add_argument("--ping-hz", type=int, default=None, help="ICMP Echo stimulation rate in Hz (defaults to network_config.json)")
     args = p.parse_args(argv)
 
-    artifacts, train = load_assets(version=args.version)
+    artifacts, train = load_assets(version=args.version, dl_arch=args.dl_arch)
     engine = Engine(artifacts, train)
     stop = stop_event if stop_event is not None else threading.Event()
     events = queue.Queue(maxsize=10000)
@@ -287,11 +261,22 @@ def main(argv=None, on_window=None, on_status=None, stop_event=None):
 
     if is_replay:
         print("REPLAY MODE: Streaming real verified CSI sessions to 3D demo", flush=True)
-        # Prepare replay sessions: Empty followed by Occupied
-        sessions = [
-            ROOT / "raw" / "additional_sessions" / "20261014T220707Z_empty_76b437",
-            ROOT / "raw" / "additional_sessions" / "20261014T214801Z_occupied_f4203a",
-        ]
+        # Auto-discover all labeled EMPTY / OCCUPIED sessions in raw/additional_sessions
+        add_dir = ROOT / "raw" / "additional_sessions"
+        empty_sess, occ_sess = [], []
+        if add_dir.exists():
+            for d in sorted(p for p in add_dir.iterdir() if p.is_dir() and (p / "metadata.json").exists() and (p / "packets.jsonl").exists()):
+                lbl = str(json.loads((d / "metadata.json").read_text(encoding="utf-8-sig")).get("label", "")).upper()
+                if lbl == "EMPTY":
+                    empty_sess.append(d)
+                elif lbl == "OCCUPIED":
+                    occ_sess.append(d)
+        sessions = empty_sess + occ_sess
+        if not sessions:
+            sessions = [
+                ROOT / "raw" / "additional_sessions" / "20261014T220707Z_empty_76b437",
+                ROOT / "raw" / "additional_sessions" / "20261014T214801Z_occupied_f4203a",
+            ]
         
         def replay_worker():
             sess_idx = 0
@@ -350,20 +335,33 @@ def main(argv=None, on_window=None, on_status=None, stop_event=None):
                 if on_window:
                     on_window(row)
                 wid += 1
-                print(f"Window #{wid}: {row.get('display_state')} | Conf: {row.get('confidence', 0):.1%} | Model: {row.get('model_name')}", flush=True)
+                conf_val = row.get("confidence")
+                conf_str = f"{conf_val:.1%}" if isinstance(conf_val, (int, float)) else "—"
+                print(f"Window #{wid}: {row.get('display_state')} | Conf: {conf_str} | Model: {row.get('model_name')}", flush=True)
 
     else:
-        # LIVE UDP RECEIVE MODE (ESP32 Node 1 on port 5005)
+        # LIVE UDP RECEIVE MODE (ESP32 Node 1 on configured UDP port + 10 Hz ICMP stimulator)
+        net_cfg = load_network_config()
+        udp_port = int(args.udp_port or net_cfg["udp_port"])
+        ping_hz = net_cfg["ping_hz"] if args.ping_hz is None else int(args.ping_hz)
+        if args.esp_ip:
+            initial_esp_ip = None if args.esp_ip.strip().lower() == "auto" else args.esp_ip.strip()
+        else:
+            initial_esp_ip = net_cfg["resolved_esp32_ip"]
+
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4 * 1024 * 1024)
         try:
-            sock.bind(("0.0.0.0", 5005))
+            sock.bind(("0.0.0.0", udp_port))
         except OSError as e:
-            print(f"UDP 5005 bind error: {e}", flush=True)
+            print(f"UDP {udp_port} bind error: {e}", flush=True)
             if on_status:
                 on_status({"kind": "error", "state": "TRAFFIC_ERROR", "detail": str(e)})
             return
         sock.settimeout(0.2)
+        pinger = BackgroundPinger(target_ip=initial_esp_ip, rate_hz=ping_hz, stop_event=stop)
+        pinger.start()
+
         start = now_ns() + 1_000_000_000
         origin = start + args.pre_roll * 1_000_000_000
 
@@ -373,6 +371,10 @@ def main(argv=None, on_window=None, on_status=None, stop_event=None):
                     data, source = sock.recvfrom(65535)
                 except socket.timeout:
                     continue
+                except OSError:
+                    if stop.is_set():
+                        break
+                    continue
                 stamp = now_ns()
                 counters["udp"] += 1
                 try:
@@ -380,32 +382,49 @@ def main(argv=None, on_window=None, on_status=None, stop_event=None):
                 except ValueError:
                     counters["malformed"] += 1
                     continue
-                if item["kind"] != "csi" or item["length"] != 384:
+                if item["kind"] != "csi" or item["length"] not in (384, 612):
                     continue
+                if pinger.target_ip != source[0]:
+                    if pinger.set_target(source[0]):
+                        print(f"[AUTO-IP] Discovered ESP32-S3 at {source[0]} -> {ping_hz} Hz ICMP active", flush=True)
                 if on_status:
-                    on_status({"kind": "packet", "at": time.monotonic()})
+                    on_status({"kind": "packet", "at": time.monotonic(), "source_ip": source[0]})
                 try:
-                    events.put_nowait((stamp, data, item["rssi"]))
+                    events.put_nowait((stamp, data, item["rssi"], item["length"]))
                 except queue.Full:
                     pass
 
         t_rx = threading.Thread(target=receive, daemon=True)
         t_rx.start()
 
-        print(f"LIVE UDP 5005 listening for ESP32 Node 1... (Model: {engine.primary_name})", flush=True)
+        print(
+            f"LIVE UDP {udp_port} listening on Laptop {net_cfg['resolved_laptop_ip']} "
+            f"for ESP32-S3 ({initial_esp_ip or 'auto-detect'}, ping={ping_hz}Hz)...",
+            flush=True,
+        )
         try:
             for wid in range(args.windows):
                 left = origin + wid * WIDTH
                 right = left + WIDTH
-                packets = []
+                pkts_384 = []
+                pkts_612 = []
                 while not stop.is_set() and now_ns() < right:
                     try:
-                        p_item = events.get(timeout=0.1)
-                        packets.append(p_item)
+                        ts, raw_d, rssi_v, csi_len = events.get(timeout=0.1)
+                        if csi_len == 384:
+                            pkts_384.append((ts, raw_d, rssi_v))
+                        elif csi_len == 612:
+                            pkts_612.append((ts, raw_d, rssi_v))
                     except queue.Empty:
                         pass
                 if stop.is_set():
                     break
+                if len(pkts_384) >= 20 or len(pkts_384) >= len(pkts_612):
+                    packets = pkts_384
+                    mode_tag = "HT20-384B"
+                else:
+                    packets = normalize_ht40_612_window(pkts_612)
+                    mode_tag = "HT40-612B"
                 row = engine.window(packets)
                 row.update(
                     window_id=wid,
@@ -414,8 +433,17 @@ def main(argv=None, on_window=None, on_status=None, stop_event=None):
                 )
                 if on_window:
                     on_window(row)
-                print(f"Window #{wid}: {row.get('display_state')} | Conf: {row.get('confidence', 0):.1%}", flush=True)
+                conf_val = row.get("confidence")
+                conf_str = f"{conf_val:.1%}" if isinstance(conf_val, (int, float)) else "—"
+                print(
+                    f"Window #{wid + 1} ({len(packets)} pkts {mode_tag}): {row.get('display_state')} "
+                    f"| Conf: {conf_str} | OOD: {row.get('ood_status')}",
+                    flush=True,
+                )
         finally:
+            stop.set()
+            t_rx.join(timeout=1.0)
+            pinger.stop()
             sock.close()
 
 if __name__ == "__main__":

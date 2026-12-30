@@ -15,10 +15,9 @@ Raw mới: raw/additional_sessions/<session>/packets.jsonl, metadata.json, traff
 Lưu nguyên datagram Base64 kể cả payload 128/256/384 và malformed; file ghi nhãn gắn vào metadata, không làm thay đổi byte packet. Raw cũ không bị sửa.
 Sequence và datagram hash được dùng đếm lặp, không tự xóa packet. Tần suất request không được xem là tần suất CSI.
 
-Sau khi session hoàn thành:
-```powershell
-py -3 scripts/prepare_collected_features.py raw/additional_sessions/<session>
-```
+Sau khi session hoàn thành, chạy `train_deep_learning.bat` ở thư mục gốc để tự quét phiên mới và train lại 5 mô hình Deep Learning.
+
+Ghi chú lịch sử (pipeline lọc thử nghiệm cũ, đã gỡ bỏ):
 Kết quả riêng trong processed/additional_sessions/<session>. Chỉ 384B, window 3 giây không chồng lấn, gọi lại amplitude/window_features gốc. Không shuffle. UNKNOWN không dùng cho supervised training.
 So sánh unfiltered và filtered_candidate; window dưới 24 packet được đánh dấu thiếu packet, không lấp dữ liệu.
 Bộ lọc causal_hampel_5_mad3_floor1_window_v1: dùng 5 packet trước, median/MAD từng CSI pair, ngưỡng 3 x max(1.4826 MAD, 1 amplitude unit), thay outlier bằng median. Reset mỗi window, không dùng packet tương lai hoặc label. Raw không bị lọc.

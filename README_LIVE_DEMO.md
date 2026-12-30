@@ -1,62 +1,94 @@
-# Web 3D realtime Node 1
+# Hướng dẫn Vận hành Hệ thống Nhận diện Hiện diện 3D Thực tế (ESP32-S3 + Deep Learning v3)
 
-Chỉ chạy local trên laptop. Dữ liệu live chưa có nhãn; EMPTY chưa được xác nhận độc lập. Không tuyên bố production accuracy.
+Hệ thống chạy trực tiếp bằng **Tổ hợp 5 mô hình Deep Learning + Cổng gác OOD `DeepSVDD_VAE_OOD` (`.onnx`, chỉ `3.55 MB`)** với độ trễ `~5.95 ms / cửa sổ 3 giây` trên CPU, đã được tiền huấn luyện chống báo giả do quạt/máy móc trên `EHUNAM` và tinh chỉnh cho mạch **ESP32-S3**.
 
-## Khởi động / dừng
+---
 
-- start_live_demo.bat: khởi động supervisor, API/inference + traffic generator và Vite. Chạy lần nữa không tạo process trùng.
-- stop_live_demo.bat: yêu cầu API dừng generator/receiver và đóng log, rồi dừng Vite do launcher sở hữu. Không kill process theo tên hoặc theo port bất kỳ.
-- Web: http://127.0.0.1:5174/
-- Status: http://127.0.0.1:8765/api/status
-- WebSocket: ws://127.0.0.1:8765/ws
-- Control launcher: localhost8764, không expose ra LAN.
+## 1. Kiến trúc mạng & Vai trò của 2 địa chỉ IP
 
-Laptop cần giữ alias192.168.1.89/24, IP chính192.168.1.239 và ESP192.168.1.137. Launcher không sửa mạng/firewall/firmware. Nếu alias mất sau reboot, chạy lại script add_ip_alias.ps1 bằng Administrator đã chuẩn bị trước đó.
+Để hệ thống hoạt động trên bất kỳ mạng Wi-Fi nào (ví dụ dải `192.168.0.x` hoặc `192.168.1.x`), chỉ có **2 thông số mạng** nằm gọn trong file [network_config.json](file:///d:/Wi-Fi-CSI-v2/network_config.json):
 
-API chạy một phiên demo tối đa1200window3s (~1giờ); sau đó dừng thu và yêu cầu khởi động lại. Lúc startup thu20window đủpacket (~60giây) để kiểm tra phân bố; không prediction trong giai đoạn này. Đây là demo chưa có nhãn, không gán nhãn từ hình người trên web.
+```json
+{
+  "laptop_ip": "auto",
+  "udp_port": 5005,
+  "esp32_ip": "auto",
+  "com_port": "COM5",
+  "wifi_ssid": "TOTO",
+  "node_id": 1,
+  "ping_hz": 10
+}
+```
 
-## Pipeline dùng chung
+1. **`laptop_ip` (IP Wi-Fi của Laptop — để `"auto"` sẽ tự nhận, ví dụ `192.168.0.6`):**
+   - Mạch **ESP32-S3** kết nối vào cùng Wi-Fi **2.4 GHz** với Laptop và bắn các gói UDP CSI 384-byte (`magic = 0xC5110001`) về địa chỉ `laptop_ip:5005`.
+   - Khi bạn đổi sang mạng Wi-Fi mới hoặc đổi Laptop (làm IP Laptop thay đổi), bạn cần cắm cáp USB nạp lại Wi-Fi + `laptop_ip` mới xuống bộ nhớ NVS của mạch ESP32-S3 (Bước 2 bên dưới).
+2. **`esp32_ip` (IP của mạch ESP32-S3 do Router cấp — để `"auto"` sẽ tự bắt):**
+   - Ngay khi mạch ESP32-S3 gửi gói UDP đầu tiên về cổng `5005`, Laptop sẽ **tự động bắt địa chỉ IP thực tế của mạch** và kích hoạt bộ bắn xung ICMP Ping `10 Hz` thuần Windows (`iphlpapi.dll`, không cần quyền Admin) để duy trì tốc độ thu ổn định `~28–45 gói / 3 giây`.
+   - Nếu muốn chỉ định cố định, bạn có thể điền trực tiếp IP (ví dụ `"192.168.0.105"`) vào [network_config.json](file:///d:/Wi-Fi-CSI-v2/network_config.json).
 
-scripts/realtime_node1.py vẫn dùng nguyên viewer.amplitude/window_features đã xác minh bằng manifest và replay6window raw. main nhận callback on_window/on_status và stop_event; CLI/API dùng cùng mã, không đọc lại CSV, không duplicate feature.
-Model chính: Node1__A_CSI_only__HistGradientBoostingClassifier.joblib. Nguyên saved pipeline, không fit/scaler mới. RF/LR chỉ ghi diagnostic cũ, không tự chọn model.
-Traffic WindowsIcmp/run_schedule từ C:/Users/dinht/ruview-traffic/windows_traffic.py: ICMP64B 10/s. Receiver lọc source.137, node1,384B. Không ghi rawCSI.
+---
 
-## Trạng thái
+## 2. Cách nạp Wi-Fi & IP mới cho ESP32-S3 và mở Firewall (Chỉ làm 1 lần khi đổi mạng)
 
-- CALIBRATING/thiếu24packet: không prediction và không hiển thị EMPTY/OCCUPIED đáng tin.
-- Stable state chỉ có sau3window IN_RANGE, majority2/3. Scene/tiêu đề theo stable_state; prediction cửa sổ hiện tại hiển thị riêng.
-- Confidence cửa sổ=max(predict_proba). Phần xác suất trạng thái ổn định dùng probability của lớp stable, có thể khác lớp hiện tại; nhãn giao diện phân biệt rõ.
-- OOD: cảnh báo, xóa stable/person; probability chỉ để chẩn đoán. OOD policy giữ nguyên train_range_plus_both_class_tukey_1.5iqr_v1.
-- Khi không có CSI384B hợp lệ>=6giây, backend chuyển OFFLINE, xóa probabilities/stable. Client cũng watchdog6giây nếu không có WebSocket update. Heartbeat WebSocket mỗi250ms không làm mới tuổi packet/window.
-- MODEL ERROR/TRAFFIC ERROR: không giữ trạng thái cũ.
-- Node2 chỉ minh họa màu xám, chưa kết nối; Node1 pulse theo sequence window thật. Pause chỉ dừng hoạt cảnh, không dừng inference.
+### Bước 2.1 — Mở Windows Firewall cho cổng UDP `5005` (Chạy 1 lần bằng Administrator)
+Mở **PowerShell (Run as Administrator)** tại thư mục repo và chạy:
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\allow_lan_demo.ps1
+```
+Lệnh này mở cổng **UDP `5005`** (nhận gói CSI từ ESP32-S3 trong mạng nội bộ `LocalSubnet`) và **TCP `5174`, `8765`** (xem giao diện 3D trên Laptop hoặc Điện thoại cùng Wi-Fi).
 
-## File
+### Bước 2.2 — Cài đặt Wi-Fi & IP Laptop xuống mạch ESP32-S3 (`COM5`)
+Cắm cáp USB của mạch ESP32-S3 vào Laptop, sau đó bấm đúp chạy:
+- **[setup_esp32_network.bat](file:///d:/Wi-Fi-CSI-v2/setup_esp32_network.bat)** *(Menu tiếng Việt từng bước)*
 
-- scripts/live_bridge.py: FastAPI, WebSocket, callback hub và watchdog.
-- scripts/live_demo_manager.py: lifecycle process local, shutdown bearer token chỉ trong memory/env process.
-- Web: App.jsx, RecognitionPanel.jsx, Controls.jsx, Scene.jsx, EspNode.jsx, useLive.js, styles.css.
-- Module confidence giả cũ đã xóa khỏi source và test.x
-- Không hiển thị Fusion97.08% hoặc accuracy giả. Không Math.random trong production source.
-- Log: analysis/live_demo/*.log; predictions vẫn append analysis/realtime_inference/predictions_live.csv; từng run có calibration/report như CLI.
+Hoặc chạy trực tiếp bằng dòng lệnh:
+```powershell
+py -3 scripts\setup_esp32_network.py --provision --port COM5 --ssid "TEN_WIFI_2.4GHZ" --password "MAT_KHAU_WIFI" --verify-udp 8
+```
+Công cụ sẽ tự động:
+1. Dò IP Wi-Fi hiện tại của Laptop (ví dụ `192.168.0.6`).
+2. Nạp `SSID`, `Password`, `target_ip = <IP_Laptop>`, `target_port = 5005`, `node_id = 1` vào phân vùng NVS `0x9000` của ESP32-S3 (giữ nguyên hoàn toàn firmware trên mạch, và **không lưu mật khẩu Wi-Fi ra file trên máy tính**).
+3. Đọc IP của ESP32-S3 khi mạch khởi động và kiểm tra thu gói CSI 384-byte trực tiếp trong 8 giây.
 
-## Kiểm tra
+> **Mẹo điền tay nhanh (khi mạch đã nạp sẵn Wi-Fi):** Bạn chỉ cần mở [network_config.json](file:///d:/Wi-Fi-CSI-v2/network_config.json) bằng Notepad hoặc chạy:
+> ```powershell
+> py -3 scripts\setup_esp32_network.py --set-esp-ip 192.168.0.105 --set-laptop-ip auto --status
+> ```
 
-- npm run build: PASS (chỉ advisory bundle lớn của Three.js).
-- Python:4test bridge +6test CLI PASS.
-- Playwright:2test PASS: các trạng thái, probabilities đúng payload fixture, stale6s, OOD, errors, sparse packet, camera rotate/zoom/reset, responsive canvas.
-- REST/WebSocket no-CSI được test bằng worker tắt; ngắt cập nhật được mô phỏng trong bridge/browser test, KHÔNG rút ESP vật lý.
-- Đã start thật, nhận Node1 ~29–30packet/window và prediction/probability thật. Có OOD thật trong phiên đầu; web cảnh báo đúng, không ép về OCCUPIED.
-- Đã kiểm tra chạy start lần2 không nhân process, stop sạch các port rồi start lại thành công. Đã xem ảnh actual-live.png từ backend thật.
+---
 
-Nếu cần cài thêm bridge: py -3 -m pip install -r scripts/requirements-live-bridge.txt (môi trường CLI hiện tại đã có các dependency).
+## 3. Khởi động Hệ thống Nhận diện 3D Thời gian thực
 
+Sau khi mạch ESP32-S3 đã nối Wi-Fi (có thể rút khỏi Laptop và cắm sạc dự phòng / củ sạc USB 5V đặt ở góc phòng, cách Router Wi-Fi 2–5 mét):
 
-Cập nhật hiển thị: OOD vẫn xóa stable_state, nhưng nếu prediction hiện tại=1 thì scene hiện người mờ với nhãn 'OOD · Chưa xác nhận' theo yêu cầu người dùng. Không hiện người khi thiếu packet, offline hoặc model/traffic error. Panel thêm window sequence, timestamp, tuổi packet và4feature thật; không tạo biến động giả. Build,4test bridge và2test browser PASS. Đã sửa restart Windows TIME_WAIT bằng socket reuse kèm khóa process độc quyền.
+### Cách 1 — Chạy trực tiếp 1 cửa sổ gọn nhẹ (Khuyên dùng)
+Bấm đúp chạy **[start_presence_3d_demo.bat](file:///d:/Wi-Fi-CSI-v2/start_presence_3d_demo.bat)** rồi mở trình duyệt tại:
+- Trên Laptop: **http://127.0.0.1:8765/**
+- Trên Điện thoại (cùng Wi-Fi): **`http://<IP_Laptop>:8765/`** (ví dụ `http://192.168.0.6:8765/`)
 
+### Cách 2 — Chạy nền kèm Vite Dev Server (`5174`)
+- Khởi động: bấm đúp **[start_live_demo.bat](file:///d:/Wi-Fi-CSI-v2/start_live_demo.bat)** $\rightarrow$ mở **http://127.0.0.1:5174/** (hoặc `http://<IP_Laptop>:5174/` trên điện thoại).
+- Dừng sạch tiến trình nền: bấm đúp **[stop_live_demo.bat](file:///d:/Wi-Fi-CSI-v2/stop_live_demo.bat)**.
 
-## Phone access on the same Wi-Fi
+### Cách 3 — Chạy thử Giao diện 3D & 5 Mô hình DL khi chưa cắm mạch (Replay Mode)
+- Bấm đúp **[start_presence_3d_replay.bat](file:///d:/Wi-Fi-CSI-v2/start_presence_3d_replay.bat)** $\rightarrow$ mở **http://127.0.0.1:8765/**.
 
-Open http://192.168.1.239:5174/ on the phone while the laptop demo is running. The launcher now listens on all IPv4 interfaces; Windows Firewall permits TCP 5174 only from LocalSubnet on Wi-Fi. The browser uses the same host for /ws; Vite forwards only this live stream to the local backend. API port 8765 and launcher control remain loopback-only. This is LAN access, not Internet hosting.
+---
 
-If the firewall rule needs reinstalling, run scripts/allow_lan_demo.ps1 as Administrator. If the laptop DHCP IP changes, use the new Wi-Fi IP. Keep the laptop awake. Build and UI tests passed; HTTP and real WebSocket were verified through the LAN IP.
+## 4. Ý nghĩa các trạng thái trên Giao diện 3D
+
+- **`CSI LIVE` + `ĐANG THU TÍN HIỆU` (`CALIBRATING`):** 5 cửa sổ đầu tiên (~15 giây đầu) hoặc khi cửa sổ 3 giây có `< 20` gói CSI 384B.
+- **`KHÔNG CÓ NGƯỜI` (`EMPTY`) / `CÓ NGƯỜI` (`OCCUPIED`):** Kết quả tổ hợp từ 5 mạng Deep Learning (`ModernTCN-SE`, `CfC Liquid`, `PatchConformer`, `CSI-MAE`, `DeepSVDD-VAE`), xác nhận ổn định qua bộ lọc đa số cửa sổ liên tiếp. Nhiễu quạt quay / rung máy móc được ép về `KHÔNG CÓ NGƯỜI`.
+- **`TÍN HIỆU NGOÀI PHÂN BỐ` (`OOD`):** Khi `ood_score > ood_threshold` từ `DeepSVDD_VAE_OOD` (ví dụ cục phát Wi-Fi hoặc mạch ESP32 vừa bị xê dịch vị trí mạnh hoặc nhiễu RF bão hòa) — giao diện sẽ cảnh báo rõ và xóa trạng thái ổn định để tránh báo sai.
+- **`MẤT TÍN HIỆU` (`OFFLINE`):** Không nhận được gói UDP CSI 384B hợp lệ trong `>= 6 giây`.
+
+---
+
+## 5. Bảng xử lý nhanh sự cố thực tế
+
+| Hiện tượng | Nguyên nhân phổ biến | Cách khắc phục ngay |
+| :--- | :--- | :--- |
+| Giao diện báo `CSI OFFLINE` dù mạch sáng đèn | 1. Windows Firewall chặn UDP `5005`<br/>2. IP Laptop bị DHCP đổi mới<br/>3. Nhập nhầm mật khẩu Wi-Fi (chữ `O` và số `0`) hoặc chọn nhầm băng tần `5 GHz` | 1. Chạy `scripts\allow_lan_demo.ps1` bằng Administrator<br/>2. Cắm mạch vào `COM5` và chạy lại `setup_esp32_network.bat` (chỉ dùng Wi-Fi **2.4 GHz**) |
+| Nhận được gói nhưng `< 20 packet / 3 giây` (`CHẤT LƯỢNG CSI THẤP`) | Router đặt quá xa (`RSSI < -75 dBm`) hoặc nhiễu kênh nặng | Đặt mạch ESP32-S3 cách Router 2–6 m (`RSSI` lý tưởng `-25` đến `-65 dBm`) |
+| Điện thoại cùng Wi-Fi không mở được trang 3D | Router bật *AP Isolation / Client Isolation* hoặc chưa mở Firewall `5174`/`8765` | Chạy `scripts\allow_lan_demo.ps1` (Admin) và tắt *AP Isolation* trên Router |

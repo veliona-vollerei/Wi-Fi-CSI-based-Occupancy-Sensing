@@ -17,7 +17,7 @@ def inspect(data):
         raise ValueError('invalid_header_dimensions')
     if length != antennas * pairs * 2:
         raise ValueError('header_payload_length_mismatch')
-    if length not in (128, 256, 384):
+    if length not in (128, 256, 384, 512, 612):
         raise ValueError('unsupported_csi_length_' + str(length))
     return dict(kind='csi', node=node, length=length, rssi=rssi, noise=noise,
                 pair_count=pairs, frequency_mhz=frequency, sequence=sequence)
@@ -60,7 +60,7 @@ def run(seconds, port, expected_ip, expected_node):
             lengths[str(item['length'])] += 1
             nodes[str(item['node'])] += 1
             rates[int(time.perf_counter() - start)] += 1
-            if source[0] == expected_ip and item['node'] == expected_node and item['length'] == 384:
+            if (expected_ip in (None, '', 'auto') or source[0] == expected_ip) and item['node'] == expected_node and item['length'] == 384:
                 counts['expected_node_384_packets'] += 1
             if len(samples) < 5:
                 samples.append(dict(item, source_ip=source[0], source_port=source[1]))
@@ -78,11 +78,13 @@ def run(seconds, port, expected_ip, expected_node):
 
 
 if __name__ == '__main__':
+    from network_utils import load_network_config
+    _cfg = load_network_config()
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--seconds', type=float, default=35)
-    parser.add_argument('--port', type=int, default=5005)
-    parser.add_argument('--expected-ip', default='192.168.1.137')
-    parser.add_argument('--expected-node', type=int, default=1)
+    parser.add_argument('--port', type=int, default=_cfg['udp_port'])
+    parser.add_argument('--expected-ip', default=_cfg['esp32_ip'])
+    parser.add_argument('--expected-node', type=int, default=_cfg['node_id'])
     parser.add_argument('--report', type=Path)
     args=parser.parse_args()
     if args.seconds < 30: parser.error('Measurement must last at least 30 seconds')

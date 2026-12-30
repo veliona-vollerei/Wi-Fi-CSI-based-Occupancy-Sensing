@@ -124,8 +124,10 @@ def _default_state_dir() -> str:
 
 
 def _state_path_for(port: str, state_dir: str) -> str:
-    """File path for a given serial port. Sanitize the port for filesystem use."""
+    """File path for a given serial port. Prefix avoids Windows reserved COM1..COM9 filenames."""
     safe = port.replace("/", "_").replace(":", "_").replace("\\", "_")
+    if safe.upper().startswith(("COM", "LPT", "CON", "PRN", "AUX", "NUL")):
+        safe = f"port_{safe}"
     return os.path.join(state_dir, f"{safe}.json")
 
 
