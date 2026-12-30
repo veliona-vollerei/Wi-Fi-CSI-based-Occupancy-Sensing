@@ -9,7 +9,6 @@ Extracts 4 physics-motivated channels across all 192 I/Q subcarrier pairs withou
 from __future__ import annotations
 
 import base64
-import struct
 from typing import Iterable
 
 import numpy as np
@@ -22,71 +21,6 @@ NUM_SUBCARRIERS = 192
 NUM_CHANNELS = 4
 DEFAULT_MAX_SEQ_LEN = 64
 DEFAULT_GRID_LEN = 48
-
-
-def normalize_ht40_612_window(
-    packets: list[tuple[int, bytes, float | int]],
-) -> list[tuple[int, bytes, float | int]]:
-    """Convert a homogeneous window of ESP32-S3 HT40 612-byte (306-subcarrier) frames into canonical 384-byte frames.
-
-    1. Unshifts 64-bin LLTF (DC=32 -> DC=0) with exact IEEE 802.11 guard zeros [0, 27..37].
-    2. Auto-detects Primary 20 MHz subband (Upper [127:184]/[248:305] for HT40- / 40D vs Lower [66:123]/[187:244] for HT40+ / 40U)
-       by spectral cosine similarity against the Primary-20MHz LLTF active tones.
-    3. Cancels ESP32-S3 baseband per-packet scalar 6 dB (x2 / /2) AGC bit-shift toggles per 64-subcarrier LTF block
-       while preserving all multipath fading and conjugate-phase degrees of freedom across subcarriers.
-    """
-    if not packets:
-        return []
-    n = len(packets)
-    raw_iq = np.empty((n, 306, 2), dtype=np.float32)
-    for i, (_, d, _) in enumerate(packets):
-        raw_iq[i] = np.frombuffer(d, dtype=np.int8, offset=HEADER_BYTES).astype(np.float32).reshape(306, 2)
-
-    lltf = np.roll(raw_iq[:, 0:64, :], -32, axis=1)
-    lltf[:, 0, :] = 0.0
-    lltf[:, 27:38, :] = 0.0
-
-    # Compare 52 active tones of LLTF ([1..26] pos, [38..63] neg) against Lower vs Upper 20 MHz HT40 subbands
-    lltf_amp52 = np.hypot(
-        np.concatenate([lltf[:, 1:27, 0], lltf[:, 38:64, 0]], axis=1),
-        np.concatenate([lltf[:, 1:27, 1], lltf[:, 38:64, 1]], axis=1),
-    ).mean(axis=0)
-    lltf_norm = lltf_amp52 / (np.linalg.norm(lltf_amp52) + 1e-6)
-
-    def _subband_sim(s_start: int) -> float:
-        sub = raw_iq[:, s_start : s_start + 57, :]  # 57 contiguous 312.5 kHz bins [-28..+28]
-        amp52 = np.hypot(
-            np.concatenate([sub[:, 29:55, 0], sub[:, 2:28, 0]], axis=1),
-            np.concatenate([sub[:, 29:55, 1], sub[:, 2:28, 1]], axis=1),
-        ).mean(axis=0)
-        return float(np.dot(lltf_norm, amp52 / (np.linalg.norm(amp52) + 1e-6)))
-
-    if _subband_sim(127) >= _subband_sim(66):
-        s1a, s2a = 127, 248  # HT40- (40D): Primary 20 MHz is Upper subband
-    else:
-        s1a, s2a = 66, 187   # HT40+ (40U): Primary 20 MHz is Lower subband
-
-    arr = np.zeros((n, NUM_SUBCARRIERS, 2), dtype=np.float32)
-    arr[:, 0:64, :] = lltf
-    sub1 = raw_iq[:, s1a : s1a + 57, :]
-    arr[:, 64:93, :] = sub1[:, 28:57, :]
-    arr[:, 100:128, :] = sub1[:, 0:28, :]
-    sub2 = raw_iq[:, s2a : s2a + 57, :]
-    arr[:, 128:157, :] = sub2[:, 28:57, :]
-    arr[:, 164:192, :] = sub2[:, 0:28, :]
-
-    for (b0, b1), tgt in zip(((0, 64), (64, 128), (128, 192)), (11.2, 10.0, 21.5)):
-        blk_amp = np.hypot(arr[:, b0:b1, 0], arr[:, b0:b1, 1])
-        pkt_scale = blk_amp.mean(axis=1, keepdims=True) + 1e-3
-        arr[:, b0:b1, :] *= tgt / pkt_scale[:, :, None]
-
-    arr_i8 = np.clip(np.round(arr), -127, 127).astype(np.int8)
-    out_pkts: list[tuple[int, bytes, float | int]] = []
-    for i, (ts, d, rssi) in enumerate(packets):
-        hdr = bytearray(d[:HEADER_BYTES])
-        struct.pack_into("<H", hdr, 6, NUM_SUBCARRIERS)
-        out_pkts.append((ts, bytes(hdr) + arr_i8[i].tobytes(), rssi))
-    return out_pkts
 
 
 def parse_csi_384(raw_or_b64: bytes | str) -> tuple[np.ndarray, np.ndarray, int, int]:

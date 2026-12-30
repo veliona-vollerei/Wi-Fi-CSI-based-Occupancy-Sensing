@@ -219,39 +219,34 @@ def provision_esp32(
     print(f"  Node ID    : {node_id}")
 
     used_method = "nvs_flash"
-    if len(password) >= 8 and try_serial_onboarding(
-        port=port,
-        ssid=ssid,
-        password=password,
-        target_ip=target_ip,
-        target_port=target_port,
-        node_id=node_id,
-    ):
-        used_method = "serial_onboarding"
-    else:
-        cmd = [
-            sys.executable,
-            str(PROVISION_SCRIPT),
-            "--reset",
-            "--port",
-            port,
-            "--chip",
-            chip,
-            "--ssid",
-            ssid,
-            "--password",
-            password,
-            "--target-ip",
-            target_ip,
-            "--target-port",
-            str(target_port),
-            "--node-id",
-            str(node_id),
-        ]
-        subprocess.check_call(cmd)
+    # Always prefer full NVS partition flash (--reset at 0x9000) so stale keys like filter_mac or hop_count are wiped clean.
+    cmd = [
+        sys.executable,
+        str(PROVISION_SCRIPT),
+        "--reset",
+        "--port",
+        port,
+        "--chip",
+        chip,
+        "--ssid",
+        ssid,
+        "--password",
+        password,
+        "--target-ip",
+        target_ip,
+        "--target-port",
+        str(target_port),
+        "--node-id",
+        str(node_id),
+        "--edge-tier",
+        "0",
+    ]
+    subprocess.check_call(cmd)
 
-    print("Đang đợi ESP32-S3 khởi động lại và nhận IP từ Router (~10 giây)...")
-    esp_ip, boot_lines = monitor_serial_for_ip(port, seconds=12.0)
+    print("Đang đợi ESP32-S3 khởi động lại, nhận IP và hoàn tất khởi tạo CSI (~10 giây)...")
+    esp_ip, boot_lines = monitor_serial_for_ip(port, seconds=10.0)
+    # Firmware probes UART1 mmWave (~3s) after Got IP before opening CSI streaming
+    time.sleep(6.0)
 
     updates = {
         "com_port": port,
@@ -323,7 +318,7 @@ def verify_udp_stream(seconds: float = 8.0) -> dict:
                 save_network_config({"esp32_ip": discovered_ip})
                 print(f"  [TỰ ĐỘNG BẮT IP] Phát hiện ESP32-S3 tại địa chỉ: {discovered_ip}")
             nodes_seen.add(int(item["node"]))
-            if item["length"] in (384, 612):
+            if item["length"] == 384:
                 csi_384 += 1
                 sample_rssi.append(int(item["rssi"]))
     finally:
@@ -336,7 +331,7 @@ def verify_udp_stream(seconds: float = 8.0) -> dict:
     ok = csi_384 > 0
     if ok:
         print(
-            f"  [THÀNH CÔNG] Nhận {csi_384} gói CSI hợp lệ 384B/612B ({rate:.1f} pkt/s) từ ESP32-S3 "
+            f"  [THÀNH CÔNG] Nhận {csi_384} gói CSI 384B ({rate:.1f} pkt/s) từ ESP32-S3 "
             f"IP={discovered_ip}, Node={sorted(nodes_seen)}, RSSI trung bình={mean_rssi} dBm!"
         )
     else:

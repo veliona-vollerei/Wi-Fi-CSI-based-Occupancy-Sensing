@@ -26,7 +26,6 @@ from threadpoolctl import threadpool_limits
 
 logging.getLogger("streamlit").setLevel(logging.ERROR)
 import csi_viewer as viewer
-from csi_tensor_v3 import normalize_ht40_612_window
 from udp_receiver_test import inspect
 
 from network_utils import BackgroundPinger, load_network_config
@@ -154,8 +153,6 @@ class Engine:
         self.artifacts = artifacts
         self.train = train
         self.calibration = []
-        self.calib_ood_scores = []
-        self.adaptive_ood_threshold = None
         self.check = None
         self.history = collections.deque(maxlen=3)
         self.primary_name = list(artifacts.keys())[0]
@@ -191,17 +188,11 @@ class Engine:
             self.calibration.append(f)
             row["feature_status"] = "CALIBRATING"
             row["ood_status"] = "CALIBRATING"
-            # Predict during calibration for instant responsiveness & room baseline OOD adaptation
-            pred_res = predict(primary_bundle, f, packets=packets)
-            raw_ood = pred_res.get("ood_score")
-            base_thr = pred_res.get("ood_threshold") or 4.383
-            if isinstance(raw_ood, (int, float)) and np.isfinite(raw_ood) and raw_ood < 12.0:
-                self.calib_ood_scores.append(float(raw_ood))
             if len(self.calibration) >= 5:  # fast 15s calibration
                 self.check = True if is_v3 or self.train.empty else distribution(self.calibration, self.train)
-                if self.calib_ood_scores:
-                    self.adaptive_ood_threshold = max(float(base_thr), float(np.max(self.calib_ood_scores)) * 1.5 + 1.5)
             self.history.clear()
+            # Predict during calibration for instant responsiveness
+            pred_res = predict(primary_bundle, f, packets=packets)
             pred_res.pop("ood_status", None)
             row.update(pred_res)
             return row
@@ -219,9 +210,6 @@ class Engine:
         outputs = {name: predict(a, f, packets=packets) for name, a in self.artifacts.items()}
         row["model_outputs"] = outputs
         row.update(outputs[self.primary_name])
-        if is_v3 and self.adaptive_ood_threshold is not None and isinstance(row.get("ood_score"), (int, float)):
-            row["ood_threshold"] = self.adaptive_ood_threshold
-            row["ood_status"] = "OUT OF DISTRIBUTION" if row["ood_score"] > self.adaptive_ood_threshold else "IN_RANGE"
 
         if row["ood_status"] != "IN_RANGE":
             self.history.clear()
@@ -335,9 +323,7 @@ def main(argv=None, on_window=None, on_status=None, stop_event=None):
                 if on_window:
                     on_window(row)
                 wid += 1
-                conf_val = row.get("confidence")
-                conf_str = f"{conf_val:.1%}" if isinstance(conf_val, (int, float)) else "—"
-                print(f"Window #{wid}: {row.get('display_state')} | Conf: {conf_str} | Model: {row.get('model_name')}", flush=True)
+                print(f"Window #{wid}: {row.get('display_state')} | Conf: {row.get('confidence', 0):.1%} | Model: {row.get('model_name')}", flush=True)
 
     else:
         # LIVE UDP RECEIVE MODE (ESP32 Node 1 on configured UDP port + 10 Hz ICMP stimulator)
@@ -382,7 +368,7 @@ def main(argv=None, on_window=None, on_status=None, stop_event=None):
                 except ValueError:
                     counters["malformed"] += 1
                     continue
-                if item["kind"] != "csi" or item["length"] not in (384, 612):
+                if item["kind"] != "csi" or item["length"] != 384:
                     continue
                 if pinger.target_ip != source[0]:
                     if pinger.set_target(source[0]):
@@ -390,7 +376,7 @@ def main(argv=None, on_window=None, on_status=None, stop_event=None):
                 if on_status:
                     on_status({"kind": "packet", "at": time.monotonic(), "source_ip": source[0]})
                 try:
-                    events.put_nowait((stamp, data, item["rssi"], item["length"]))
+                    events.put_nowait((stamp, data, item["rssi"]))
                 except queue.Full:
                     pass
 
@@ -406,25 +392,15 @@ def main(argv=None, on_window=None, on_status=None, stop_event=None):
             for wid in range(args.windows):
                 left = origin + wid * WIDTH
                 right = left + WIDTH
-                pkts_384 = []
-                pkts_612 = []
+                packets = []
                 while not stop.is_set() and now_ns() < right:
                     try:
-                        ts, raw_d, rssi_v, csi_len = events.get(timeout=0.1)
-                        if csi_len == 384:
-                            pkts_384.append((ts, raw_d, rssi_v))
-                        elif csi_len == 612:
-                            pkts_612.append((ts, raw_d, rssi_v))
+                        p_item = events.get(timeout=0.1)
+                        packets.append(p_item)
                     except queue.Empty:
                         pass
                 if stop.is_set():
                     break
-                if len(pkts_384) >= 20 or len(pkts_384) >= len(pkts_612):
-                    packets = pkts_384
-                    mode_tag = "HT20-384B"
-                else:
-                    packets = normalize_ht40_612_window(pkts_612)
-                    mode_tag = "HT40-612B"
                 row = engine.window(packets)
                 row.update(
                     window_id=wid,
@@ -433,13 +409,7 @@ def main(argv=None, on_window=None, on_status=None, stop_event=None):
                 )
                 if on_window:
                     on_window(row)
-                conf_val = row.get("confidence")
-                conf_str = f"{conf_val:.1%}" if isinstance(conf_val, (int, float)) else "—"
-                print(
-                    f"Window #{wid + 1} ({len(packets)} pkts {mode_tag}): {row.get('display_state')} "
-                    f"| Conf: {conf_str} | OOD: {row.get('ood_status')}",
-                    flush=True,
-                )
+                print(f"Window #{wid}: {row.get('display_state')} | Conf: {row.get('confidence', 0):.1%}", flush=True)
         finally:
             stop.set()
             t_rx.join(timeout=1.0)
